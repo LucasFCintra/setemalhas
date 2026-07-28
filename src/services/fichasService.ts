@@ -1,7 +1,7 @@
 import axios from 'axios';
-import { randomUUID } from 'crypto';
+import { getApiUrl } from '@/config/api';
 
-const API_URL = 'http://192.168.100.129:8687/api';
+const API_URL = getApiUrl();
 
 export type Ficha = {
   id: number;

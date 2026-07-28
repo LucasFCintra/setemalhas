@@ -81,7 +81,7 @@ export const useSupabaseCrud = <T extends Record<string, any>>(tableName: string
         throw error;
       }
 
-      await logAction('consulta', tableName);
+      logAction('consulta', tableName).catch(() => {});
 
       return { data: data as T[], count };
     } catch (error: any) {
@@ -129,7 +129,7 @@ export const useSupabaseCrud = <T extends Record<string, any>>(tableName: string
         throw error;
       }
 
-      await logAction('visualizar', tableName, id);
+      logAction('visualizar', tableName, id).catch(() => {});
 
       return data as T;
     } catch (error: any) {

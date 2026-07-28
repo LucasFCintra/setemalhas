@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getApiUrl } from '@/config/api';
 import { FileText, Download, Filter, Trash2, Plus, Search, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,13 +37,13 @@ export default function Fornecedores() {
     cep: ""
   });
   const [editItem, setEditItem] = useState<any>(null);
-  const api = 'http://localhost:8687';
+  const api = getApiUrl();
 
   useEffect(() => {
     const fetchFornecedores = async () => {
       setIsLoading(true);
       try {
-        const response = await axios.get(`${api}/api/fornecedores`);
+        const response = await axios.get(`${api}/fornecedores`);
         const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
         setFilteredData(data);
       } catch (err) {
@@ -100,7 +101,7 @@ export default function Fornecedores() {
     setIsLoading(true);
     try {
       const id = selectedRow?.idFornecedor || selectedRow?.id;
-      await axios.delete(`${api}/api/fornecedores/${id}`);
+      await axios.delete(`${api}/fornecedores/${id}`);
       setFilteredData((prev: any[]) => prev.filter(item => (item.idFornecedor || item.id) !== id));
       setIsDeleteDialogOpen(false);
       toast.success(`Fornecedor removido com sucesso`);
@@ -236,7 +237,7 @@ export default function Fornecedores() {
               setIsLoading(true);
               try {
                 const { criado_em, idFornecedor, id, ...itemParaUpdate } = editItem;
-                await axios.put(`${api}/api/fornecedores`, { ...itemParaUpdate, idFornecedor: idFornecedor || id });
+                await axios.put(`${api}/fornecedores`, { ...itemParaUpdate, idFornecedor: idFornecedor || id });
                 setFilteredData((prev: any[]) => prev.map(item => (item.idFornecedor || item.id) === (idFornecedor || id) ? { ...editItem, criado_em: item.criado_em } : item));
                 setIsEditDialogOpen(false);
                 setEditItem(null);

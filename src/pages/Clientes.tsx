@@ -41,7 +41,6 @@ export default function Clientes() {
     cep: ""
   });
   const [editItem, setEditItem] = useState<any>(null);
-  const api = 'http://localhost:8687';
   
   const { 
     clientes, 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { getApiUrl } from '@/config/api';
 
 interface Produto {
   id?: string;
@@ -17,7 +18,8 @@ interface Produto {
   fornecedor?: string | null;
   descricao?: string;
 }
-const url = 'http://192.168.100.129:8687' 
+
+const url = getApiUrl();
 export function useProdutos() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export function useProdutos() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(url+'/api/produtos');
+      const response = await axios.get(url + '/produtos');
       return response.data;
     } catch (err) {
       setError('Erro ao listar produtos');
@@ -54,7 +56,7 @@ export function useProdutos() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(url+`/api/produtos/${id}`);
+      const response = await axios.get(url + `/produtos/${id}`);
       return response.data;
     } catch (err) {
       setError('Erro ao buscar produto');
@@ -70,7 +72,7 @@ export function useProdutos() {
     setError(null);
     try {
       const produtoFormatado = formatarProduto(produto);
-      const response = await axios.post(url+'/api/produtos', produtoFormatado);
+      const response = await axios.post(url + '/produtos', produtoFormatado);
       toast.success('Produto criado com sucesso!');
       return response.data;
     } catch (err: any) {
@@ -88,7 +90,7 @@ export function useProdutos() {
     setError(null);
     try {
       const produtoFormatado = formatarProduto(produto);
-      const response = await axios.put(url+`/api/produtos/${id}`, produtoFormatado);
+      const response = await axios.put(url + `/produtos/${id}`, produtoFormatado);
       toast.success('Produto atualizado com sucesso!');
       return response.data;
     } catch (err: any) {
@@ -105,7 +107,7 @@ export function useProdutos() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.delete(url+`/api/produtos/${id}`);
+      const response = await axios.delete(url + `/produtos/${id}`);
       toast.success('Produto excluído com sucesso!');
       return response.data;
     } catch (err: any) {
@@ -122,7 +124,7 @@ export function useProdutos() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(url+`/api/produtos/search?termo=${encodeURIComponent(termo)}`);
+      const response = await axios.get(url + `/produtos/search?termo=${encodeURIComponent(termo)}`);
       return response.data;
     } catch (err) {
       setError('Erro ao pesquisar produtos');
@@ -140,7 +142,7 @@ export function useProdutos() {
       console.log("Hook: Iniciando ajuste de estoque para ID:", id);
       console.log("Hook: Dados do ajuste:", dadosAjuste);
       
-      const response = await axios.post(url+`/api/produtos/${id}/ajustar-estoque`, dadosAjuste);
+      const response = await axios.post(url + `/produtos/${id}/ajustar-estoque`, dadosAjuste);
       
       console.log("Hook: Resposta do servidor:", response.data);
       
@@ -164,7 +166,7 @@ export function useProdutos() {
       const formData = new FormData();
       formData.append('imagem', file);
 
-      const response = await axios.post(url + '/api/upload', formData, {
+      const response = await axios.post(url + '/upload', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },

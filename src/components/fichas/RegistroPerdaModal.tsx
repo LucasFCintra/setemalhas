@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '@/config/api';
 import {
   Dialog,
   DialogContent,
@@ -112,7 +113,7 @@ export function RegistroPerdaModal({
       }
       
       // Registrar a perda como uma movimentação do tipo "Perda"
-      await axios.post(`http://192.168.100.129:8687/api/fichas/${ficha.id}/movimentacao`, {
+      await axios.post(`${getApiUrl()}/fichas/${ficha.id}/movimentacao`, {
         tipo: 'Perda',
         quantidade: quantidadePerdidaNum,
         descricao: observacoes.trim(),

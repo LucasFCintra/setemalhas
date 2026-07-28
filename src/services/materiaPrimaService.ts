@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { getApiUrl } from '@/config/api';
 
-const API_URL = 'http://192.168.100.129:8687';
+const API_URL = getApiUrl();
 
 export interface Bobina {
   id: string;
@@ -38,22 +39,22 @@ export interface Estoque {
 
 export const materiaPrimaService = {
   async listarBobinas(): Promise<Bobina[]> {
-    const response = await axios.get(`${API_URL}/api/materia-prima`);
+    const response = await axios.get(`${API_URL}/materia-prima`);
     return response.data;
   },
 
   async retornaEstoque(): Promise<Estoque> {
-    const response = await axios.get(`${API_URL}/api/materia-prima/estoque`);
+    const response = await axios.get(`${API_URL}/materia-prima/estoque`);
     return response.data;
   },
 
   async buscarBobina(id: string): Promise<Bobina> {
-    const response = await axios.get(`${API_URL}/api/materia-prima/${id}`);
+    const response = await axios.get(`${API_URL}/materia-prima/${id}`);
     return response.data;
   },
 
   async criarBobina(bobina: Omit<Bobina, 'id'>): Promise<Bobina> {
-    const response = await axios.post(`${API_URL}/api/materia-prima`, bobina);
+    const response = await axios.post(`${API_URL}/materia-prima`, bobina);
     return response.data.data;
   },
 
@@ -66,7 +67,7 @@ export const materiaPrimaService = {
     // Remove o ID do corpo da requisição
     const { id, ...dadosParaAtualizar } = bobina;
 
-    const response = await axios.put(`${API_URL}/api/materia-prima/${id}`, dadosParaAtualizar, {
+    const response = await axios.put(`${API_URL}/materia-prima/${id}`, dadosParaAtualizar, {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
@@ -79,7 +80,7 @@ export const materiaPrimaService = {
   async excluirBobina(id: string): Promise<void> {
     try {
       console.log('Excluindo bobina com ID:', id);
-      const response = await axios.delete(`${API_URL}/api/materia-prima/${id}`);
+      const response = await axios.delete(`${API_URL}/materia-prima/${id}`);
       console.log('Resposta da exclusão:', response.data);
       
       if (!response.data.status && response.data.error) {
@@ -87,11 +88,11 @@ export const materiaPrimaService = {
       }
       
       return response.data;
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Erro ao excluir bobina:', error);
-      if (error.response?.data?.error) {
+      if (axios.isAxiosError(error) && error.response?.data?.error) {
         throw new Error(error.response.data.error);
-      } else if (error.message) {
+      } else if (error instanceof Error) {
         throw new Error(error.message);
       } else {
         throw new Error("Erro ao excluir bobina");
@@ -100,7 +101,7 @@ export const materiaPrimaService = {
   },
 
   async registrarCorte(id: string, quantidade: number, ordemProducao?: string, responsavel?: string): Promise<Bobina> {
-    const response = await axios.post(`${API_URL}/api/materia-prima/${id}/corte`, {
+    const response = await axios.post(`${API_URL}/materia-prima/${id}/corte`, {
       quantidade,
       ordemProducao,
       responsavel
@@ -110,28 +111,28 @@ export const materiaPrimaService = {
   },
 
   async buscarHistorico(id: string): Promise<Movimentacao[]> {
-    const response = await axios.get(`${API_URL}/api/materia-prima/${id}/historico`);
+    const response = await axios.get(`${API_URL}/materia-prima/${id}/historico`);
     return response.data;
   },
 
   async buscarTiposTecido(): Promise<string[]> {
-    const response = await axios.get(`${API_URL}/api/materia-prima/tipos-tecido`);
+    const response = await axios.get(`${API_URL}/materia-prima/tipos-tecido`);
     return response.data;
   },
 
   async buscarCores(): Promise<string[]> {
-    const response = await axios.get(`${API_URL}/api/materia-prima/cores`);
+    const response = await axios.get(`${API_URL}/materia-prima/cores`);
     return response.data;
   },
 
   async buscarCoresPorTipoTecido(tipoTecido: string): Promise<string[]> {
-    const response = await axios.get(`${API_URL}/api/materia-prima/cores/${encodeURIComponent(tipoTecido)}`);
+    const response = await axios.get(`${API_URL}/materia-prima/cores/${encodeURIComponent(tipoTecido)}`);
     return response.data;
   },
 
   async verificarCodigoBarras(codigoBarras: string): Promise<boolean> {
     try {
-      const response = await axios.get(`${API_URL}/api/materia-prima/verificar-codigo-barras/${encodeURIComponent(codigoBarras)}`);
+      const response = await axios.get(`${API_URL}/materia-prima/verificar-codigo-barras/${encodeURIComponent(codigoBarras)}`);
       return response.data.existe;
     } catch (error) {
       console.error('Erro ao verificar código de barras:', error);

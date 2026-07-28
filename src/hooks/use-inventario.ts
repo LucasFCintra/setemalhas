@@ -3,7 +3,9 @@ import axios from "axios";
 import { useSocketIO } from "./useSocketIO";
 import { toast } from "@/components/ui/sonner";
 
-const API_URL = 'http://192.168.100.129:8687';
+import { getApiUrl } from '@/config/api';
+
+const API_URL = getApiUrl();
 
 export interface ItemEstoque {
   id?: number;
@@ -37,7 +39,7 @@ export function useEstoque() {
   const fetchEstoque = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_URL}/api/estoque`);
+      const response = await axios.get(`${API_URL}/estoque`);
       const data = response.data.items;
       setEstoque(data);
       setError(null);
@@ -89,7 +91,7 @@ export function useEstoque() {
   const adicionarItem = async (item: ItemEstoque) => {
     try {
       setLoading(true);
-      const response = await axios.post(`${API_URL}/api/estoque`, item);
+      const response = await axios.post(`${API_URL}/estoque`, item);
       const novoItem = response.data;
       setEstoque((prevItems) => [...prevItems, novoItem]);
       setError(null);
@@ -106,7 +108,7 @@ export function useEstoque() {
   const atualizarItem = async (id: number, item: Partial<ItemEstoque>) => {
     try {
       setLoading(true);
-      const response = await axios.put(`${API_URL}/api/estoque`, { ...item, id });
+      const response = await axios.put(`${API_URL}/estoque`, { ...item, id });
       const itemAtualizado = response.data;
       setEstoque((prevItems) =>
         prevItems.map((item) =>
@@ -127,7 +129,7 @@ export function useEstoque() {
   const excluirItem = async (id: number) => {
     try {
       setLoading(true);
-      await axios.delete(`${API_URL}/api/estoque/${id}`);
+      await axios.delete(`${API_URL}/estoque/${id}`);
       setEstoque((prevItems) =>
         prevItems.filter((item) => item.id !== id)
       );

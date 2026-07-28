@@ -1,21 +1,21 @@
-var bodyParser = require('body-parser')
-var express = require("express");
-var cors = require('cors')
-var app = express()
-var router = require("./routes/routes")
-// Importando módulos de Socket.IO
-var http = require('http');
-var server = http.createServer(app);
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const http = require('http');
+const path = require('path');
+const { networkInterfaces } = require('os');
+const router = require('./routes/routes');
 
-// Obter endereço IP local (útil para debug)
+const app = express();
+const server = http.createServer(app);
+
+// Função para obter os endereços IP locais para log
 const getLocalIpAddresses = () => {
-  const { networkInterfaces } = require('os');
   const nets = networkInterfaces();
   const results = {};
 
   for (const name of Object.keys(nets)) {
     for (const net of nets[name]) {
-      // Ignorar endereços de loopback e não IPv4
       if (net.family === 'IPv4' && !net.internal) {
         if (!results[name]) {
           results[name] = [];
@@ -27,37 +27,26 @@ const getLocalIpAddresses = () => {
   return results;
 };
 
-// Configurações do Socket.IO
-var io = require('socket.io')(server, {
+// Configuração do Socket.IO
+const io = require('socket.io')(server, {
   cors: {
-    origin: "*",  // Permitir conexões de qualquer origem
+    origin: "*",
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["*"],
     credentials: true
   },
-  transports: ['websocket', 'polling'],  // Usar WebSocket primeiro, depois polling
-  pingTimeout: 60000,    // Tempo para considerar cliente desconectado após último ping (60s)
-  pingInterval: 25000,   // Intervalo entre pings (25s)
-  connectTimeout: 30000, // Timeout para conexão inicial (30s)
-  allowEIO3: true,       // Permitir Engine.IO versão 3 para compatibilidade
-  serveClient: false     // Não servir cliente Socket.IO
+  transports: ['websocket', 'polling'],
+  pingTimeout: 60000,
+  pingInterval: 25000,
+  connectTimeout: 30000,
+  allowEIO3: true,
+  serveClient: false
 });
 
-// Objeto global para armazenar as conexões de socket
-// Este objeto permite que os controllers e models enviem eventos para todos os clientes conectados
-// É acessado nos controllers/models via global.io.emit('nome_do_evento', dados)
+// Registrar instância global do Socket.IO
 global.io = io;
 
-try{
-// parse application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: false }))
-// parse application/json
-app.use(bodyParser.json())
-
-// View engine
-app.set('view engine','ejs');
-
-// Configuração de CORS - importante para conexões de outras máquinas
+// Configuração de Middlewares do Express
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -67,27 +56,28 @@ app.use(cors({
   optionsSuccessStatus: 204
 }));
 
-app.use(express.json())
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
-// Middleware para logging de requisições
+// Servir arquivos estáticos (upload de imagens)
+const imagensPath = path.join(__dirname, 'imagens');
+app.use('/imagens', express.static(imagensPath, {
+  setHeaders: (res) => {
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Access-Control-Allow-Origin', '*');
+  }
+}));
+
+// Middleware de Logging de Requisições
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
   next();
 });
 
-app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
-  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  next();
-});
+// Registrar Rotas da Aplicação
+app.use('/', router);
 
-app.use("/",router);
-
-// Rota para verificar o status do servidor
+// Rota de Health Check / Status
 app.get('/api/server-status', (req, res) => {
   const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
   
@@ -99,69 +89,55 @@ app.get('/api/server-status', (req, res) => {
   });
 });
 
-// Configuração do Socket.IO para comunicação em tempo real
+// Eventos de Conexão Socket.IO
 io.on('connection', (socket) => {
-    console.log('Novo cliente conectado:', socket.id);
-    
-    // Log de informações sobre o cliente conectado
-    const clientInfo = {
-      id: socket.id,
-      address: socket.handshake.address,
-      headers: socket.handshake.headers,
-      time: new Date().toISOString()
-    };
-    console.log('Informações do cliente:', JSON.stringify(clientInfo));
-    
-    // Enviar evento de boas-vindas para o cliente que acabou de conectar
-    socket.emit('welcome', { message: 'Conectado ao servidor com sucesso!', time: new Date().toISOString() });
-    
-    // Broadcast para todos os clientes que um novo cliente se conectou
-    socket.broadcast.emit('client_connected', { id: socket.id, time: new Date().toISOString() });
-    
-    // Monitorar desconexão
-    socket.on('disconnect', (reason) => {
-        console.log(`Cliente desconectado (${socket.id}): ${reason}`);
-        
-        // Notificar outros clientes sobre a desconexão
-        socket.broadcast.emit('client_disconnected', { id: socket.id, reason, time: new Date().toISOString() });
+  console.log('Novo cliente conectado via Socket.IO:', socket.id);
+
+  socket.emit('welcome', { 
+    message: 'Conectado ao servidor SGE 2.0 com sucesso!', 
+    time: new Date().toISOString() 
+  });
+  
+  socket.broadcast.emit('client_connected', { 
+    id: socket.id, 
+    time: new Date().toISOString() 
+  });
+
+  socket.on('disconnect', (reason) => {
+    console.log(`Cliente desconectado (${socket.id}): ${reason}`);
+    socket.broadcast.emit('client_disconnected', { id: socket.id, reason, time: new Date().toISOString() });
+  });
+
+  socket.on('ping_server', (data) => {
+    socket.emit('pong_server', { 
+      receivedAt: new Date().toISOString(),
+      clientTimestamp: data?.timestamp,
+      message: 'Pong do servidor SGE!' 
     });
-    
-    // Endpoint para teste de ping/pong
-    socket.on('ping_server', (data) => {
-        console.log(`Ping recebido de ${socket.id}:`, data);
-        socket.emit('pong_server', { 
-            receivedAt: new Date().toISOString(),
-            clientTimestamp: data.timestamp,
-            message: 'Pong do servidor!' 
-        });
-    });
-    
-    // Eventos emitidos automaticamente pelos controllers e models quando há alterações:
-    // - cliente_criado, cliente_atualizado, cliente_excluido
-    // - fornecedor_criado, fornecedor_atualizado, fornecedor_excluido
-    // - produto_criado, produto_atualizado, produto_excluido
-    // - venda_criada, venda_atualizada, venda_excluida
-    // - compra_criada, compra_atualizada, compra_excluida
-    // - inventario_item_criado, inventario_item_atualizado, inventario_item_excluido
-    // - materias_primas_criada, materias_primas_atualizada, materias_primas_excluida
-    // - terceiro_criado, terceiro_atualizado, terceiro_excluido
+  });
 });
 
-// Usar o server em vez do app para o listen
+// Middleware Global de Tratamento de Erros
+app.use((err, req, res, next) => {
+  console.error('Erro não tratado na requisição:', err);
+  res.status(err.status || 500).json({
+    error: err.message || 'Erro interno no servidor',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Inicialização do Servidor HTTP + Socket.IO
 const PORT = process.env.PORT || 8687;
-const HOST = '0.0.0.0'; // Escutar em todas as interfaces de rede
+const HOST = '0.0.0.0';
 
 server.listen(PORT, HOST, () => {
-    const addressInfo = server.address();
-    const localIps = getLocalIpAddresses();
-    
-    console.log(`===== API ON com suporte a Socket.IO =====`);
-    console.log(`Porta: ${addressInfo.port}, Bind IP: ${addressInfo.address}`);
-    console.log(`Endereços IP disponíveis na rede:`, JSON.stringify(localIps, null, 2));
-    console.log(`Socket.IO disponível em: http://${HOST}:${PORT}`);
-    console.log('=======================================');
+  const addressInfo = server.address();
+  const localIps = getLocalIpAddresses();
+  
+  console.log(`=======================================`);
+  console.log(` SGE Fireblue Backend Iniciado`);
+  console.log(` Porta: ${addressInfo.port} | IP Bind: ${addressInfo.address}`);
+  console.log(` IPs locais disponíveis:`, JSON.stringify(localIps));
+  console.log(` Imagens servidas em: http://localhost:${addressInfo.port}/imagens/`);
+  console.log(`=======================================`);
 });
-
-}catch(err){
-    console.log('index err?: '+ err)
-} 

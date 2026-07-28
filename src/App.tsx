@@ -29,7 +29,15 @@ import { NotificationProvider } from "./contexts/NotificationContext";
 import { NotificationWrapper } from "./components/NotificationWrapper";
 import Estoque from "./pages/Inventario";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 30, // Cache de 30 segundos
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 // Componente para proteger rotas
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {

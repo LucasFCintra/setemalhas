@@ -330,7 +330,7 @@ export const DetalheFechamentoBanca: React.FC<DetalheFechamentoBancaProps> = ({
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
         doc.setFontSize(8);
-        doc.text('Fire Blue - Sistema de Gestão', 105, 285, { align: 'center' });
+        doc.text('Sete Malhas - Gestão & Produção', 105, 285, { align: 'center' });
         doc.text(`Página ${i} de ${pageCount}`, 195, 285, { align: 'right' });
         doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR')}`, 14, 285);
       }

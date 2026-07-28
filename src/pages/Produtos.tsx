@@ -1,17 +1,18 @@
 import { useState, useEffect, useMemo } from "react";
-import { 
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow 
+import { BRAND_CONFIG } from "@/config/brand";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { 
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
 import { useProdutos } from "@/hooks/useProdutos";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Loader2, Plus, Pencil, Trash2, Search, BarcodeIcon, Download, FileText, Filter, Package, DollarSign, AlertTriangle, TrendingUp, Eye, Upload, X, Image, BarChart3, Edit } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, Search, BarcodeIcon, Download, FileText, Filter, Package, DollarSign, AlertTriangle, TrendingUp, Eye, Upload, X, Image, BarChart3, Edit, CheckCircle } from "lucide-react";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DropdownMenuContent } from "@/components/ui/dropdown-menu";
@@ -32,8 +33,8 @@ const ImagemCell = ({ produto }: { produto: any }) => {
   return (
     <div className="w-10 h-10 rounded-md overflow-hidden border border-input">
       {produto.imagem && !imageError ? (
-        <img 
-          src={produto.imagem} 
+        <img
+          src={produto.imagem}
           alt={produto.nome_produto}
           className="w-full h-full object-cover"
           onError={() => setImageError(true)}
@@ -54,7 +55,7 @@ export default function Produtos() {
   const [page, setPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const pageSize = 10;
-  
+
   // Estados para formulário
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -65,7 +66,7 @@ export default function Produtos() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [errosValidacao, setErrosValidacao] = useState<{[key: string]: string}>({});
+  const [errosValidacao, setErrosValidacao] = useState<{ [key: string]: string }>({});
   const [formData, setFormData] = useState({
     nome_produto: "",
     sku: "",
@@ -80,18 +81,18 @@ export default function Produtos() {
     fornecedor: null,
     descricao: ""
   });
-  
+
   // Hook CRUD
-  const { 
-    isLoading, 
-    error, 
-    listar, 
-    criar, 
-    atualizar, 
-    excluir, 
+  const {
+    isLoading,
+    error,
+    listar,
+    criar,
+    atualizar,
+    excluir,
     pesquisar,
     ajustarEstoque,
-    uploadImagem 
+    uploadImagem
   } = useProdutos();
 
   // Função para determinar o status do produto
@@ -110,28 +111,28 @@ export default function Produtos() {
 
   // Função para validar campos obrigatórios
   const validarCamposObrigatorios = () => {
-    const erros: {[key: string]: string} = {};
-    
+    const erros: { [key: string]: string } = {};
+
     if (!formData.nome_produto.trim()) {
       erros.nome_produto = "Nome do produto é obrigatório";
     }
-    
+
     if (!formData.sku.trim()) {
       erros.sku = "SKU é obrigatório";
     }
-    
+
     if (parseFloat(formData.valor_unitario) <= 0) {
       erros.valor_unitario = "Valor unitário deve ser maior que zero";
     }
-    
+
     if (formData.quantidade < 0) {
       erros.quantidade = "Quantidade não pode ser negativa";
     }
-    
+
     if (formData.estoque_minimo < 0) {
       erros.estoque_minimo = "Estoque mínimo não pode ser negativo";
     }
-    
+
     setErrosValidacao(erros);
     return Object.keys(erros).length === 0;
   };
@@ -181,7 +182,7 @@ export default function Produtos() {
     try {
       // Criar um novo workbook
       const workbook = XLSX.utils.book_new();
-      
+
       // Preparar dados para a planilha principal
       const dadosPlanilha = filteredProdutos.map(produto => ({
         'Nome do Produto': produto.nome_produto,
@@ -198,10 +199,10 @@ export default function Produtos() {
         'Descrição': produto.descricao || '',
         'Valor Total em Estoque': (produto.quantidade || 0) * parseFloat(produto.valor_unitario || 0)
       }));
-      
+
       // Criar planilha principal
       const worksheet = XLSX.utils.json_to_sheet(dadosPlanilha);
-      
+
       // Configurar larguras das colunas
       const colWidths = [
         { wch: 25 }, // Nome do Produto
@@ -219,10 +220,10 @@ export default function Produtos() {
         { wch: 20 }  // Valor Total em Estoque
       ];
       worksheet['!cols'] = colWidths;
-      
+
       // Adicionar planilha ao workbook
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Produtos');
-      
+
       // Criar planilha de resumo
       const dadosResumo = [
         { 'Métrica': 'Total de Produtos', 'Valor': estatisticas.totalProdutos },
@@ -232,42 +233,42 @@ export default function Produtos() {
         { 'Métrica': 'Valor Total em Estoque', 'Valor': formatCurrency(estatisticas.valorTotalEstoque) },
         { 'Métrica': '', 'Valor': '' }, // Linha em branco
         { 'Métrica': 'Data do Relatório', 'Valor': format(new Date(), 'dd/MM/yyyy às HH:mm', { locale: ptBR }) },
-        { 'Métrica': 'Gerado por', 'Valor': 'Sistema SGE FireBlue' }
+        { 'Métrica': 'Gerado por', 'Valor': BRAND_CONFIG.reports.generatedBy }
       ];
-      
+
       const worksheetResumo = XLSX.utils.json_to_sheet(dadosResumo);
       worksheetResumo['!cols'] = [{ wch: 25 }, { wch: 20 }];
-      
+
       // Adicionar planilha de resumo ao workbook
       XLSX.utils.book_append_sheet(workbook, worksheetResumo, 'Resumo');
-      
+
       // Criar planilha de estoque por status
       const dadosEstoque = [
         { 'Status': 'Em Estoque', 'Quantidade': estatisticas.produtosEmEstoque, 'Percentual': `${((estatisticas.produtosEmEstoque / estatisticas.totalProdutos) * 100).toFixed(1)}%` },
         { 'Status': 'Baixo Estoque', 'Quantidade': estatisticas.produtosBaixoEstoque, 'Percentual': `${((estatisticas.produtosBaixoEstoque / estatisticas.totalProdutos) * 100).toFixed(1)}%` },
         { 'Status': 'Sem Estoque', 'Quantidade': estatisticas.produtosSemEstoque, 'Percentual': `${((estatisticas.produtosSemEstoque / estatisticas.totalProdutos) * 100).toFixed(1)}%` }
       ];
-      
+
       const worksheetEstoque = XLSX.utils.json_to_sheet(dadosEstoque);
       worksheetEstoque['!cols'] = [{ wch: 20 }, { wch: 15 }, { wch: 15 }];
-      
+
       // Adicionar planilha de estoque ao workbook
       XLSX.utils.book_append_sheet(workbook, worksheetEstoque, 'Análise de Estoque');
-      
+
       // Configurar propriedades do workbook
       workbook.Props = {
         Title: 'Relatório de Produtos - Controle de Estoque',
         Subject: 'Relatório de Produtos e Estoque',
-        Author: 'SGE FireBlue',
+        Author: BRAND_CONFIG.reports.author,
         CreatedDate: new Date(),
         Keywords: 'produtos, estoque, relatório',
         Category: 'Relatório de Produtos'
       };
-      
+
       // Gerar o arquivo Excel
       const nomeArquivo = `relatorio_produtos_${format(new Date(), 'dd-MM-yyyy_HH-mm')}.xlsx`;
       XLSX.writeFile(workbook, nomeArquivo);
-      
+
       toast.success('Relatório Excel exportado com sucesso!');
     } catch (error) {
       toast.error('Erro ao gerar relatório Excel');
@@ -280,28 +281,28 @@ export default function Produtos() {
     try {
       // Importar jspdf-autotable dinamicamente
       const autoTable = await import('jspdf-autotable');
-      
+
       // Criar nova instância do jsPDF
       const doc = new jsPDF();
-      
+
       // Configurar fonte para suportar caracteres especiais
       doc.setFont('helvetica');
-      
+
       // Título do relatório
       doc.setFontSize(20);
       doc.setTextColor(51, 51, 51);
       doc.text('Relatório de Produtos - Controle de Estoque', 105, 20, { align: 'center' });
-      
+
       // Data de geração
       doc.setFontSize(12);
       doc.setTextColor(102, 102, 102);
       doc.text(`Gerado em: ${format(new Date(), 'dd/MM/yyyy às HH:mm', { locale: ptBR })}`, 105, 30, { align: 'center' });
-      
+
       // Resumo do estoque
       doc.setFontSize(14);
       doc.setTextColor(51, 51, 51);
       doc.text('Resumo do Estoque', 20, 50);
-      
+
       doc.setFontSize(10);
       doc.setTextColor(0, 0, 0);
       doc.text(`Total de Produtos: ${estatisticas.totalProdutos}`, 20, 60);
@@ -309,7 +310,7 @@ export default function Produtos() {
       doc.text(`Baixo Estoque: ${estatisticas.produtosBaixoEstoque}`, 20, 74);
       doc.text(`Sem Estoque: ${estatisticas.produtosSemEstoque}`, 20, 81);
       doc.text(`Valor Total: ${formatCurrency(estatisticas.valorTotalEstoque)}`, 20, 88);
-      
+
       // Preparar dados para a tabela
       const dadosTabela = filteredProdutos.map(produto => [
         produto.nome_produto,
@@ -321,7 +322,7 @@ export default function Produtos() {
         produto.localizacao || '',
         formatCurrency((produto.quantidade || 0) * parseFloat(produto.valor_unitario || 0))
       ]);
-      
+
       // Cabeçalhos da tabela
       const headers = [
         'Produto',
@@ -333,7 +334,7 @@ export default function Produtos() {
         'Localização',
         'Valor Total'
       ];
-      
+
       // Configurações da tabela
       const tableConfig = {
         head: [headers],
@@ -364,7 +365,7 @@ export default function Produtos() {
           6: { cellWidth: 25 }, // Localização
           7: { cellWidth: 20 }  // Valor Total
         },
-        didParseCell: function(data: any) {
+        didParseCell: function (data: any) {
           // Colorir células de status
           if (data.column.index === 5) { // Coluna Status
             const status = data.cell.text[0];
@@ -378,10 +379,10 @@ export default function Produtos() {
           }
         }
       };
-      
+
       // Adicionar tabela ao PDF usando a função importada
       autoTable.default(doc, tableConfig);
-      
+
       // Adicionar rodapé com informações
       const pageCount = (doc as any).internal.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
@@ -390,11 +391,11 @@ export default function Produtos() {
         doc.setTextColor(128, 128, 128);
         doc.text(`Página ${i} de ${pageCount}`, 105, doc.internal.pageSize.height - 10, { align: 'center' });
       }
-      
+
       // Salvar o PDF
       const nomeArquivo = `relatorio_produtos_${format(new Date(), 'dd-MM-yyyy_HH-mm')}.pdf`;
       doc.save(nomeArquivo);
-      
+
       toast.success('Relatório PDF exportado com sucesso!');
     } catch (error) {
       toast.error('Erro ao gerar relatório PDF');
@@ -479,7 +480,7 @@ export default function Produtos() {
         // Criar novo produto
         await criar(formData);
       }
-      
+
       // Fechar modal e atualizar lista
       setIsModalOpen(false);
       await loadProdutos();
@@ -513,10 +514,10 @@ export default function Produtos() {
     try {
       // Fazer upload real para o servidor
       const imageUrl = await uploadImagem(file);
-      
+
       setFormData(prev => ({ ...prev, imagem: imageUrl }));
       setImagePreview(imageUrl);
-      
+
       setIsUploading(false);
       toast.success("Imagem carregada com sucesso!");
     } catch (error) {
@@ -538,7 +539,7 @@ export default function Produtos() {
     try {
       console.log("Recebendo dados do ajuste:", data);
       console.log("ID do produto:", currentProduto?.id);
-      
+
       // Chamar a função de ajuste de estoque do hook
       await ajustarEstoque(currentProduto?.id, {
         tipoAjuste: data.tipoAjuste,
@@ -551,12 +552,12 @@ export default function Produtos() {
         dataAjuste: data.dataAjuste,
         usuario: data.usuario
       });
-      
+
       console.log("Ajuste de estoque realizado com sucesso!");
-      
+
       // Fechar o modal
       setIsAjusteDialogOpen(false);
-      
+
       // Recarregar os produtos para atualizar a lista
       await loadProdutos();
     } catch (error) {
@@ -605,18 +606,18 @@ export default function Produtos() {
       header: 'Status',
       cell: (produto: any) => {
         const status = produto.status;
-        let statusColor = "";
-        
+        let variant = "default";
+
         if (status === "Em Estoque") {
-          statusColor = "bg-green-100 text-green-800";
+          variant = "success";
         } else if (status === "Baixo Estoque") {
-          statusColor = "bg-yellow-100 text-yellow-800";
+          variant = "warning";
         } else if (status === "Sem Estoque") {
-          statusColor = "bg-red-100 text-red-800";
+          variant = "destructive";
         }
 
         return (
-          <Badge variant="outline" className={statusColor}>
+          <Badge variant={variant as any} className="capitalize font-medium">
             {status}
           </Badge>
         );
@@ -681,117 +682,155 @@ export default function Produtos() {
   ];
 
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-center border-b border-border pb-4">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header com Ações Rápidas - Padronizado com Fichas / Dashboard / Matéria-Prima */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Controle de Produtos</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gerencie produtos, controle estoque e acompanhe valores
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Controle de Produtos</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              {estatisticas.totalProdutos} Produtos
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Gerencie o catálogo de produtos, controle níveis de estoque e acompanhe o valor em inventário
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Exportar Relatório
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium border-border hover:bg-accent flex items-center gap-1.5 shadow-xs">
+                <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                Exportar
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExport('excel')}>
-                <Download className="w-4 h-4 mr-2" />
-                Exportar Excel
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onClick={() => handleExport('excel')} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-emerald-600" />
+                Planilha Excel
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport('pdf')}>
-                <FileText className="w-4 h-4 mr-2" />
-                Exportar PDF
+              <DropdownMenuItem onClick={() => handleExport('pdf')} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-rose-600" />
+                Relatório PDF
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          
-          <ActionButton
-            onClick={handleNewProduto}
+
+          <Button
             size="sm"
-            startIcon={<Plus className="h-4 w-4" />}
-            className="bg-blue-600 hover:bg-blue-700"
+            onClick={handleNewProduto}
+            className="h-9 px-4 text-xs font-semibold bg-[#003D9B] hover:bg-[#002D73] text-white flex items-center gap-1.5 shadow-sm transition-all hover:shadow-md"
           >
+            <Plus className="h-4 w-4" />
             Novo Produto
-          </ActionButton>
+          </Button>
         </div>
       </div>
 
-      {/* Cards de estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 animate-in fade-in duration-700">
-        <Card className="border-blue-200 bg-blue-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-blue-800 dark:bg-blue-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total de Produtos</CardTitle>
-            <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{estatisticas.totalProdutos}</div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">
-              Produtos cadastrados no sistema
-            </p>
+      {/* KPI Cards Padronizados com Dashboard / Fichas / Matéria-Prima */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* Card 1: Total de Produtos */}
+        <Card className="border-l-4 border-l-[#003D9B] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Total de Produtos</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estatisticas.totalProdutos.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-lg text-[#003D9B] dark:text-blue-400">
+                <Package className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Produtos cadastrados</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="border-green-200 bg-green-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-green-800 dark:bg-green-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Em Estoque</CardTitle>
-            <Package className="h-5 w-5 text-green-600 dark:text-green-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
-              {estatisticas.produtosEmEstoque}
+        {/* Card 2: Em Estoque */}
+        <Card className="border-l-4 border-l-[#389E0D] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#389E0D] dark:text-emerald-400 uppercase tracking-wider">Em Estoque</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estatisticas.produtosEmEstoque.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg text-emerald-600 dark:text-emerald-400">
+                <Package className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-green-600 dark:text-green-400">
-              Produtos com estoque adequado
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <CheckCircle className="h-3.5 w-3.5" />
+              <span>Estoque adequado</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="border-yellow-200 bg-yellow-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-yellow-800 dark:bg-yellow-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Baixo Estoque</CardTitle>
-            <AlertTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
-              {estatisticas.produtosBaixoEstoque}
+        {/* Card 3: Baixo Estoque */}
+        <Card className="border-l-4 border-l-[#D48806] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#D48806] dark:text-amber-400 uppercase tracking-wider">Baixo Estoque</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estatisticas.produtosBaixoEstoque.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-amber-100 dark:bg-amber-950/60 rounded-lg text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-yellow-600 dark:text-yellow-400">
-              Produtos com estoque baixo
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Abaixo do mínimo</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="border-red-200 bg-red-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-red-800 dark:bg-red-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Sem Estoque</CardTitle>
-            <Package className="h-5 w-5 text-red-600 dark:text-red-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-700 dark:text-red-300">
-              {estatisticas.produtosSemEstoque}
+        {/* Card 4: Sem Estoque */}
+        <Card className="border-l-4 border-l-[#E63946] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#E63946] dark:text-rose-400 uppercase tracking-wider">Sem Estoque</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estatisticas.produtosSemEstoque.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-rose-100 dark:bg-rose-950/60 rounded-lg text-rose-600 dark:text-rose-400">
+                <Trash2 className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-red-600 dark:text-red-400">
-              Produtos que precisam de reposição
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span>Necessita reposição</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="border-purple-200 bg-purple-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-purple-800 dark:bg-purple-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Valor Total</CardTitle>
-            <DollarSign className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
-              {formatCurrency(estatisticas.valorTotalEstoque)}
+        {/* Card 5: Valor Total */}
+        <Card className="border-l-4 border-l-[#722ED1] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Valor Total</p>
+                <h3 className="text-xl font-bold text-foreground mt-1">
+                  {formatCurrency(estatisticas.valorTotalEstoque)}
+                </h3>
+              </div>
+              <div className="p-2 bg-purple-100 dark:bg-purple-950/60 rounded-lg text-purple-600 dark:text-purple-400">
+                <DollarSign className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-purple-600 dark:text-purple-400">
-              Valor total em estoque
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-purple-600 dark:text-purple-400">
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Valor em inventário</span>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -824,7 +863,7 @@ export default function Produtos() {
               {currentProduto ? 'Editar Produto' : 'Novo Produto'}
             </DialogTitle>
           </DialogHeader>
-          
+
           <div className="grid grid-cols-3 gap-6">
             {/* Seção de Imagem */}
             <div className="space-y-4">
@@ -833,12 +872,12 @@ export default function Produtos() {
                 <div className="mt-2 flex flex-col items-center">
                   {imagePreview ? (
                     <div className="relative w-full">
-                      <img 
-                        src={imagePreview} 
-                        alt="Prévia da imagem" 
-                        className="w-full h-auto object-contain rounded-md border border-input aspect-square" 
+                      <img
+                        src={imagePreview}
+                        alt="Prévia da imagem"
+                        className="w-full h-auto object-contain rounded-md border border-input aspect-square"
                       />
-                      <button 
+                      <button
                         type="button"
                         onClick={handleRemoveImage}
                         className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1"
@@ -848,8 +887,8 @@ export default function Produtos() {
                       </button>
                     </div>
                   ) : (
-                    <div 
-                      className="w-full aspect-square border-2 border-dashed border-gray-300 rounded-md flex flex-col items-center justify-center p-4 hover:bg-gray-50 cursor-pointer" 
+                    <div
+                      className="w-full aspect-square border-2 border-dashed border-gray-300 rounded-md flex flex-col items-center justify-center p-4 hover:bg-gray-50 cursor-pointer"
                       onClick={() => document.getElementById('product-image')?.click()}
                     >
                       <Image className="h-10 w-10 text-gray-400 mb-2" />
@@ -857,7 +896,7 @@ export default function Produtos() {
                       <p className="text-xs text-gray-400 mt-1 text-center">PNG, JPG ou JPEG (máx. 5MB)</p>
                     </div>
                   )}
-                  
+
                   <input
                     id="product-image"
                     type="file"
@@ -871,13 +910,13 @@ export default function Produtos() {
                     className="hidden"
                     disabled={isUploading}
                   />
-                  
+
                   {!imagePreview && (
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      size="sm" 
-                      className="mt-4 w-full" 
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-4 w-full"
                       onClick={() => document.getElementById('product-image')?.click()}
                       disabled={isUploading}
                     >
@@ -920,7 +959,7 @@ export default function Produtos() {
                   <p className="text-sm text-red-500">{errosValidacao.sku}</p>
                 )}
               </div>
-              
+
               <div>
                 <label className="text-sm font-medium">Código de Barras</label>
                 <div className="flex space-x-2">
@@ -1102,8 +1141,8 @@ export default function Produtos() {
             <Button variant="outline" onClick={() => setIsModalOpen(false)}>
               Cancelar
             </Button>
-            <Button 
-              onClick={handleSaveProduto} 
+            <Button
+              onClick={handleSaveProduto}
               disabled={isLoading || Object.keys(errosValidacao).length > 0}
             >
               {isLoading ? (
@@ -1146,7 +1185,7 @@ export default function Produtos() {
           <DialogHeader>
             <DialogTitle>Detalhes do Produto</DialogTitle>
           </DialogHeader>
-          
+
           {currentProduto && (
             <div className="grid grid-cols-3 gap-6">
               {/* Seção de Imagem */}
@@ -1156,10 +1195,10 @@ export default function Produtos() {
                   <div className="mt-2 flex flex-col items-center">
                     {currentProduto.imagem ? (
                       <div className="relative w-full">
-                        <img 
-                          src={currentProduto.imagem} 
-                          alt={currentProduto.nome_produto} 
-                          className="w-full h-auto object-contain rounded-md border border-input aspect-square" 
+                        <img
+                          src={currentProduto.imagem}
+                          alt={currentProduto.nome_produto}
+                          className="w-full h-auto object-contain rounded-md border border-input aspect-square"
                         />
                       </div>
                     ) : (
@@ -1170,18 +1209,18 @@ export default function Produtos() {
                     )}
                   </div>
                 </div>
-                
+
                 {/* Status do Produto */}
                 <div>
                   <label className="block text-sm font-medium mb-2">Status</label>
-                  <Badge 
-                    variant="outline" 
+                  <Badge
+                    variant="outline"
                     className={
-                      currentProduto.status === "Em Estoque" 
-                        ? "bg-green-100 text-green-800 border-green-200" 
-                        : currentProduto.status === "Baixo Estoque" 
-                        ? "bg-yellow-100 text-yellow-800 border-yellow-200" 
-                        : "bg-red-100 text-red-800 border-red-200"
+                      currentProduto.status === "Em Estoque"
+                        ? "bg-green-100 text-green-800 border-green-200"
+                        : currentProduto.status === "Baixo Estoque"
+                          ? "bg-yellow-100 text-yellow-800 border-yellow-200"
+                          : "bg-red-100 text-red-800 border-red-200"
                     }
                   >
                     {currentProduto.status}
@@ -1199,7 +1238,7 @@ export default function Produtos() {
                     className="bg-muted/50 text-muted-foreground border-muted"
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium mb-1">Código de Barras</label>
                   <Input
@@ -1292,7 +1331,7 @@ export default function Produtos() {
                     className="bg-muted/50 text-muted-foreground border-muted"
                   />
                 </div>
-                
+
                 {/* Valor Total em Estoque */}
                 <div>
                   <label className="block text-sm font-medium mb-1">Valor Total em Estoque</label>
@@ -1305,7 +1344,7 @@ export default function Produtos() {
               </div>
             </div>
           )}
-          
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDetalhesOpen(false)}>
               Fechar
@@ -1316,7 +1355,7 @@ export default function Produtos() {
 
       {/* Formulário de Ajuste de Estoque */}
       {isAjusteDialogOpen && currentProduto && (
-        <AjusteEstoqueForm 
+        <AjusteEstoqueForm
           isOpen={isAjusteDialogOpen}
           onClose={() => setIsAjusteDialogOpen(false)}
           onSubmit={handleAjusteEstoque}

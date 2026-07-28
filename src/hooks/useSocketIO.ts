@@ -34,37 +34,10 @@ import { io, Socket } from 'socket.io-client';
  * Para mais exemplos, veja os hooks: useClientes, useFornecedores, useInventario, etc.
  */
 
-// Obtém o endereço do servidor a partir de variáveis de ambiente ou usa um IP específico
-// Para redes locais ou VPN (como Radmin), use um IP fixo que seja acessível por todas as máquinas
+import { getSocketUrl } from '@/config/api';
+
 const getServerUrl = () => {
-  // Verificar se estamos em produção (Vercel)
-  const isProduction = window.location.hostname.includes('vercel.app') || 
-                       window.location.hostname.includes('fireblue.vercel.app');
-  
-  // Usar IP fixo do servidor (substituir pelo IP real da máquina que está rodando o backend)
-  // Se o IP estiver armazenado no localStorage, use-o em vez do valor padrão
-  const storedServerIp = localStorage.getItem('serverIp');
-  
-  // Se o hostname for 192.168.100.129, use 192.168.100.129
-  const hostname = window.location.hostname;
-  if (hostname === '192.168.100.129' || hostname === '127.0.0.1') {
-    return `http://192.168.100.129:8687`;
-  }
-  
-  // Se houver um IP armazenado, use-o
-  if (storedServerIp) {
-    return `http://${storedServerIp}:8687`;
-  }
-  
-  // Se estamos em produção (Vercel), usamos o IP do servidor externo
-  if (isProduction) {
-    // Se não houver IP armazenado para produção, usar o fallback
-    const productionServerIp = localStorage.getItem('productionServerIp') || '26.30.247.237';
-    return `http://${productionServerIp}:8687`;
-  }
-  
-  // Use o hostname atual como fallback
-  return `http://${hostname}:8687`;
+  return getSocketUrl();
 };
 
 // Função para salvar o IP do servidor no localStorage

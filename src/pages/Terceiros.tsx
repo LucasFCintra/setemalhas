@@ -29,8 +29,9 @@ import { Label } from "@/components/ui/label";
 import { useTerceiros, Terceiro } from "@/hooks/use-terceiros";
 import { useCep } from "@/hooks/use-cep";
 import axios from "axios";
+import { getApiUrl } from "@/config/api";
 
-const API_URL = 'http://192.168.100.129:8687';
+const API_URL = getApiUrl();
 
 export default function Terceiros() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -436,99 +437,125 @@ export default function Terceiros() {
   ];
 
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-center border-b border-border pb-4">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header com Ações Rápidas - Padronizado com Fichas / Dashboard / Matéria-Prima / Produtos */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Terceiros</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gerencie fornecedores e bancas para sua empresa
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Gestão de Terceiros</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              {todosTerceiros.length} Parceiros
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Gerencie parceiros comerciais, fornecedores de insumos e bancas de facção
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Exportar Relatório
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium border-border hover:bg-accent flex items-center gap-1.5 shadow-xs">
+                <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                Exportar
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExport("excel")}> <Download className="w-4 h-4 mr-2" /> Excel </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("pdf")}> <Download className="w-4 h-4 mr-2" /> PDF </DropdownMenuItem>
-              {/* <DropdownMenuItem onClick={() => handleExport("csv")}> <Download className="w-4 h-4 mr-2" /> CSV </DropdownMenuItem> */}
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onClick={() => handleExport("excel")} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-emerald-600" />
+                Planilha Excel
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("pdf")} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-rose-600" />
+                Relatório PDF
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <ActionButton
+
+          <Button
             size="sm"
-            startIcon={<Plus className="h-4 w-4" />}
             onClick={handleAddItem}
-            className="bg-primary hover:bg-primary/90"
+            className="h-9 px-4 text-xs font-semibold bg-[#003D9B] hover:bg-[#002D73] text-white flex items-center gap-1.5 shadow-sm transition-all hover:shadow-md"
           >
+            <Plus className="h-4 w-4" />
             Novo Terceiro
-          </ActionButton>
+          </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-700">
+      {/* KPI Cards Interativos com Borda Lateral (Pattern Dashboard/Fichas) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Card 1: Total de Terceiros */}
         <Card 
-          className={`border-blue-200 bg-blue-50 hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer dark:border-blue-800 dark:bg-blue-950 dark:hover:shadow-lg dark:hover:shadow-black/20 ${activeTab === "todos" ? "ring-2 ring-blue-400 dark:ring-blue-500" : "shadow-sm"}`}
+          className={`border-l-4 border-l-[#003D9B] bg-card hover:shadow-md transition-all cursor-pointer ${activeTab === "todos" ? "ring-2 ring-[#003D9B]" : ""}`}
           onClick={() => handleTabChange("todos")}
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total de Terceiros</CardTitle>
-            <UserCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{todosTerceiros.length}</div>
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-blue-600 dark:text-blue-400">
-                Fornecedores e Bancas cadastrados
-              </p>
-              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium flex items-center">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Total de Terceiros</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {todosTerceiros.length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">parceiros</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-lg text-[#003D9B] dark:text-blue-400">
+                <Users className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex justify-between items-center text-xs font-medium text-blue-600 dark:text-blue-400">
+              <span>Fornecedores e Bancas</span>
+              <span className="flex items-center">
                 {activeTab === "todos" ? "Visualizando" : "Ver todos"} <ArrowRight className="ml-1 h-3 w-3" />
               </span>
             </div>
           </CardContent>
         </Card>
+
+        {/* Card 2: Fornecedores */}
         <Card 
-          className={`border-indigo-200 bg-indigo-50 hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer dark:border-indigo-800 dark:bg-indigo-950 dark:hover:shadow-lg dark:hover:shadow-black/20 ${activeTab === "fornecedor" ? "ring-2 ring-indigo-400 dark:ring-indigo-500" : ""}`}
+          className={`border-l-4 border-l-[#722ED1] bg-card hover:shadow-md transition-all cursor-pointer ${activeTab === "fornecedor" ? "ring-2 ring-[#722ED1]" : ""}`}
           onClick={() => handleTabChange("fornecedor")}
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-indigo-800 dark:text-indigo-200">Fornecedores</CardTitle>
-            <Building className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-indigo-700 dark:text-indigo-300">
-              {todosTerceiros.filter(t => t.tipo === 'fornecedor').length}
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Fornecedores</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {todosTerceiros.filter(t => t.tipo === 'fornecedor').length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">empresas</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-purple-100 dark:bg-purple-950/60 rounded-lg text-purple-600 dark:text-purple-400">
+                <Building className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-indigo-600 dark:text-indigo-400">
-                Fornecedores cadastrados
-              </p>
-              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-medium flex items-center">
+            <div className="flex justify-between items-center text-xs font-medium text-purple-600 dark:text-purple-400">
+              <span>Fornecedores cadastrados</span>
+              <span className="flex items-center">
                 {activeTab === "fornecedor" ? "Visualizando" : "Ver lista"} <ArrowRight className="ml-1 h-3 w-3" />
               </span>
             </div>
           </CardContent>
         </Card>
+
+        {/* Card 3: Bancas */}
         <Card 
-          className={`border-green-200 bg-green-50 hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer dark:border-green-800 dark:bg-green-950 dark:hover:shadow-lg dark:hover:shadow-black/20 ${activeTab === "banca" ? "ring-2 ring-green-400 dark:ring-green-500" : ""}`}
+          className={`border-l-4 border-l-[#389E0D] bg-card hover:shadow-md transition-all cursor-pointer ${activeTab === "banca" ? "ring-2 ring-[#389E0D]" : ""}`}
           onClick={() => handleTabChange("banca")}
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Bancas</CardTitle>
-            <Store className="h-5 w-5 text-green-600 dark:text-green-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
-              {todosTerceiros.filter(t => t.tipo === 'banca').length}
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#389E0D] dark:text-emerald-400 uppercase tracking-wider">Bancas de Facção</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {todosTerceiros.filter(t => t.tipo === 'banca').length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">bancas</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg text-emerald-600 dark:text-emerald-400">
+                <Store className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-green-600 dark:text-green-400">
-                Bancas cadastradas
-              </p>
-              <span className="text-xs text-green-600 dark:text-green-400 font-medium flex items-center">
+            <div className="flex justify-between items-center text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <span>Bancas cadastradas</span>
+              <span className="flex items-center">
                 {activeTab === "banca" ? "Visualizando" : "Ver lista"} <ArrowRight className="ml-1 h-3 w-3" />
               </span>
             </div>

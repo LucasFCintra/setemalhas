@@ -1,6 +1,6 @@
-import axios from 'axios';
+import { getApiUrl } from '@/config/api';
 
-const API_URL = 'http://192.168.100.129:8687/api';
+const API_URL = getApiUrl();
 
 export interface Produto {
   id: string;

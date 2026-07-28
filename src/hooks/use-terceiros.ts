@@ -20,7 +20,9 @@ export interface Terceiro {
   chave_pix?: string;
 }
 
-const api = 'http://192.168.100.129:8687';
+import { getApiUrl } from '@/config/api';
+
+const api = getApiUrl();
 
 export function useTerceiros() {
   const [terceiros, setTerceiros] = useState<Terceiro[]>([]);
@@ -31,7 +33,7 @@ export function useTerceiros() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${api}/api/terceiros`);
+      const response = await axios.get(`${api}/terceiros`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
       setTerceiros(data);
     } catch (err) {
@@ -46,7 +48,7 @@ export function useTerceiros() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${api}/api/terceiros/tipo/${tipo}`);
+      const response = await axios.get(`${api}/terceiros/tipo/${tipo}`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
       setTerceiros(data);
     } catch (err) {
@@ -61,7 +63,7 @@ export function useTerceiros() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.post(`${api}/api/terceiros`, terceiro);
+      const response = await axios.post(`${api}/terceiros`, terceiro);
       const saved = response.data;
       setTerceiros(prev => [...prev, { ...terceiro, idTerceiro: saved.idTerceiro || Math.random().toString() }]);
       toast.success("Terceiro inserido com sucesso!");
@@ -89,7 +91,7 @@ export function useTerceiros() {
 
       console.log('Atualizando terceiro:', { id, dadosParaAtualizar });
 
-      const response = await axios.put(`${api}/api/terceiros/${id}`, dadosParaAtualizar, {
+      const response = await axios.put(`${api}/terceiros/${id}`, dadosParaAtualizar, {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
@@ -120,7 +122,7 @@ export function useTerceiros() {
     setIsLoading(true);
     setError(null);
     try {
-      await axios.delete(`${api}/api/terceiros/${id}`);
+      await axios.delete(`${api}/terceiros/${id}`);
       setTerceiros(prev => prev.filter(item => (item.idTerceiro || item.id) !== id));
       toast.success("Terceiro removido com sucesso");
       return true;

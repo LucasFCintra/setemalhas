@@ -5,25 +5,37 @@ import {
   Area,
   BarChart,
   Bar,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
+  ResponsiveContainer
 } from 'recharts';
 import { fichasService } from "@/services/fichasService";
-
+import { Scissors, AlertTriangle, Package, Store, TrendingUp, BarChart3, CheckCircle } from "lucide-react";
 
 interface ReportChartProps {
   type: "pecas-cortadas" | "pecas-perdidas" | "pecas-recebidas";
   dateRange?: DateRange;
 }
+
+// Tooltip Personalizado de Alta Fidelidade
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-popover/95 backdrop-blur-md border border-border p-3 rounded-xl shadow-xl transition-all">
+        <p className="text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">{label}</p>
+        <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: payload[0].color || payload[0].fill }} />
+          <span className="text-sm font-bold text-foreground">
+            {payload[0].value.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">unidades</span>
+          </span>
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
 
 export function ReportChart({ type, dateRange }: ReportChartProps) {
   const [chartData, setChartData] = useState<any[]>([]);
@@ -33,17 +45,13 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
     async function fetchData() {
       setLoading(true);
       try {
-        // Formatar as datas para a API no formato MySQL (YYYY-MM-DD) - mesmo padrão do Fechamento Semanal
         const dataInicio = dateRange?.from ? dateRange.from.toISOString().split('T')[0] : '';
         const dataFim = dateRange?.to ? dateRange.to.toISOString().split('T')[0] : '';
-        
-        console.log('ReportChart - Buscando dados para período:', dataInicio, 'a', dataFim);
         
         let data;
         
         if (type === "pecas-cortadas") {
           data = await fichasService.buscarCortadasUltimosMeses(dataInicio, dataFim);
-          console.log('ReportChart - Dados cortadas recebidos:', data);
           setChartData(data.map(item => ({ 
             name: item.mes, 
             quantidade: Number(item.total_cortada) || 0,
@@ -52,7 +60,6 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
           })));
         } else if (type === "pecas-recebidas") {
           data = await fichasService.buscarRecebidosUltimosMeses(dataInicio, dataFim);
-          console.log('ReportChart - Dados recebidas recebidos:', data);
           setChartData(data.map(item => ({ 
             name: item.mes, 
             quantidade: Number(item.total_recebido) || 0,
@@ -61,7 +68,6 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
           })));
         } else if (type === "pecas-perdidas") {
           data = await fichasService.buscarPerdidasUltimosMeses(dataInicio, dataFim);
-          console.log('ReportChart - Dados perdidas recebidos:', data);
           setChartData(data.map(item => ({ 
             name: item.mes, 
             quantidade: Number(item.total_perdido) || 0,
@@ -85,16 +91,14 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
     }
     return [];
   }, [type, chartData]);
-  
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
 
   const renderChart = () => {
-    if (loading && (type === "pecas-cortadas" || type === "pecas-recebidas" || type === "pecas-perdidas")) {
+    if (loading) {
       return (
-        <div className="flex items-center justify-center h-64">
+        <div className="flex items-center justify-center h-72">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400 mx-auto mb-2"></div>
-            <p className="text-sm text-muted-foreground">Carregando dados do relatório...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+            <p className="text-xs text-muted-foreground">Carregando métricas do gráfico...</p>
           </div>
         </div>
       );
@@ -102,10 +106,11 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
 
     if (!loading && chartData.length === 0) {
       return (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground mb-2">Nenhum dado disponível para o período selecionado</p>
-            <p className="text-xs text-muted-foreground">Tente selecionar um período diferente</p>
+        <div className="flex items-center justify-center h-72 border border-dashed border-border rounded-xl">
+          <div className="text-center p-6">
+            <BarChart3 className="h-8 w-8 text-muted-foreground mx-auto mb-2 opacity-50" />
+            <p className="text-sm font-medium text-foreground mb-1">Nenhum dado disponível para o período</p>
+            <p className="text-xs text-muted-foreground">Selecione um intervalo de datas diferente para visualizar os gráficos</p>
           </div>
         </div>
       );
@@ -114,92 +119,183 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
     switch (type) {
       case "pecas-cortadas":
         return (
-          <ResponsiveContainer width="100%" height={350}>
+          <ResponsiveContainer width="100%" height={360}>
             <BarChart
               data={getChartData}
-              margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              margin={{ top: 20, right: 20, left: 0, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="quantidade" name="Quantidade" fill="#8884d8" />
+              <defs>
+                <linearGradient id="gradientCortadas" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#003D9B" stopOpacity={0.95} />
+                  <stop offset="100%" stopColor="#002D73" stopOpacity={0.65} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
+              <XAxis 
+                dataKey="name" 
+                tickLine={false} 
+                axisLine={false} 
+                tick={{ fill: 'currentColor', fontSize: 12, opacity: 0.7 }} 
+              />
+              <YAxis 
+                tickLine={false} 
+                axisLine={false} 
+                tick={{ fill: 'currentColor', fontSize: 12, opacity: 0.7 }}
+                tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Bar 
+                dataKey="quantidade" 
+                name="Peças Cortadas" 
+                fill="url(#gradientCortadas)" 
+                radius={[6, 6, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         );
       case "pecas-perdidas":
         return (
-          <ResponsiveContainer width="100%" height={350}>
+          <ResponsiveContainer width="100%" height={360}>
             <BarChart
               data={getChartData}
-              margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              margin={{ top: 20, right: 20, left: 0, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="quantidade" name="Quantidade" fill="#ff4d4d" />
+              <defs>
+                <linearGradient id="gradientPerdidas" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#E63946" stopOpacity={0.95} />
+                  <stop offset="100%" stopColor="#B81D2A" stopOpacity={0.65} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
+              <XAxis 
+                dataKey="name" 
+                tickLine={false} 
+                axisLine={false} 
+                tick={{ fill: 'currentColor', fontSize: 12, opacity: 0.7 }} 
+              />
+              <YAxis 
+                tickLine={false} 
+                axisLine={false} 
+                tick={{ fill: 'currentColor', fontSize: 12, opacity: 0.7 }}
+                tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Bar 
+                dataKey="quantidade" 
+                name="Peças Perdidas" 
+                fill="url(#gradientPerdidas)" 
+                radius={[6, 6, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         );
       case "pecas-recebidas":
         return (
-          <ResponsiveContainer width="100%" height={350}>
+          <ResponsiveContainer width="100%" height={360}>
             <AreaChart
               data={getChartData}
-              margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              margin={{ top: 20, right: 20, left: 0, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Area type="monotone" dataKey="quantidade" name="Quantidade" stroke="#8884d8" fill="#8884d8" />
+              <defs>
+                <linearGradient id="gradientRecebidas" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#389E0D" stopOpacity={0.4} />
+                  <stop offset="100%" stopColor="#389E0D" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
+              <XAxis 
+                dataKey="name" 
+                tickLine={false} 
+                axisLine={false} 
+                tick={{ fill: 'currentColor', fontSize: 12, opacity: 0.7 }} 
+              />
+              <YAxis 
+                tickLine={false} 
+                axisLine={false} 
+                tick={{ fill: 'currentColor', fontSize: 12, opacity: 0.7 }}
+                tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Area 
+                type="monotone" 
+                dataKey="quantidade" 
+                name="Peças Recebidas" 
+                stroke="#389E0D" 
+                strokeWidth={3}
+                fill="url(#gradientRecebidas)" 
+              />
             </AreaChart>
           </ResponsiveContainer>
         );
       default:
-        return <p>Selecione um tipo de relatório</p>;
+        return null;
     }
   };
 
-  // Informações adicionais baseadas no tipo de relatório
+  // Informações adicionais padronizadas com os cartões de acento lateral (border-l-4)
   const getAdditionalInfo = () => {
+    if (chartData.length === 0) return null;
+
     switch (type) {
       case "pecas-cortadas": {
-        // Cálculos baseados em chartData
         const totalCortadas = chartData.reduce((acc, item) => acc + (item.quantidade || 0), 0);
         const mediaCortadas = chartData.length > 0 ? Math.round(totalCortadas / chartData.length) : 0;
         const maiorCorte = chartData.reduce((max, item) => item.quantidade > max ? item.quantidade : max, 0);
         
-        // Calcular bancas únicas
-        const bancasUnicas = new Set();
+        const bancasUnicas = new Set<string>();
         chartData.forEach(item => {
           if (item.bancas && item.bancas !== 'N/A') {
-            item.bancas.split(', ').forEach(banca => bancasUnicas.add(banca.trim()));
+            item.bancas.split(', ').forEach((banca: string) => bancasUnicas.add(banca.trim()));
           }
         });
         
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 hover:shadow-sm transition-all dark:bg-blue-950/50 dark:border-blue-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-blue-700 dark:text-blue-300">Total de Peças Cortadas</p>
-              <p className="text-xl font-bold text-blue-800 dark:text-blue-200">{totalCortadas} unid.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#003D9B] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Total Cortadas</p>
+                <div className="p-1.5 bg-blue-100 dark:bg-blue-950/60 rounded-md text-[#003D9B] dark:text-blue-400">
+                  <Scissors className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {totalCortadas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+              </h4>
             </div>
-            <div className="p-4 bg-green-50 rounded-lg border border-green-200 hover:shadow-sm transition-all dark:bg-green-950/50 dark:border-green-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-green-700 dark:text-green-300">Média Mensal</p>
-              <p className="text-xl font-bold text-green-800 dark:text-green-200">{mediaCortadas} unid.</p>
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#389E0D] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#389E0D] dark:text-emerald-400 uppercase tracking-wider">Média Mensal</p>
+                <div className="p-1.5 bg-emerald-100 dark:bg-emerald-950/60 rounded-md text-emerald-600 dark:text-emerald-400">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {mediaCortadas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un./mês</span>
+              </h4>
             </div>
-            <div className="p-4 bg-purple-50 rounded-lg border border-purple-200 hover:shadow-sm transition-all dark:bg-purple-950/50 dark:border-purple-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-purple-700 dark:text-purple-300">Maior Quantidade</p>
-              <p className="text-xl font-bold text-purple-800 dark:text-purple-200">{maiorCorte} unid.</p>
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#722ED1] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Maior Produção</p>
+                <div className="p-1.5 bg-purple-100 dark:bg-purple-950/60 rounded-md text-purple-600 dark:text-purple-400">
+                  <BarChart3 className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {maiorCorte.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+              </h4>
             </div>
-            <div className="p-4 bg-amber-50 rounded-lg border border-amber-200 hover:shadow-sm transition-all dark:bg-amber-950/50 dark:border-amber-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-amber-700 dark:text-amber-300">Bancas Envolvidas</p>
-              <p className="text-lg font-bold text-amber-800 dark:text-amber-200">{bancasUnicas.size}</p>
-              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#D48806] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#D48806] dark:text-amber-400 uppercase tracking-wider">Bancas Ativas</p>
+                <div className="p-1.5 bg-amber-100 dark:bg-amber-950/60 rounded-md text-amber-600 dark:text-amber-400">
+                  <Store className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">{bancasUnicas.size} bancas</h4>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">
                 {Array.from(bancasUnicas).slice(0, 3).join(', ')}
                 {bancasUnicas.size > 3 && '...'}
               </p>
@@ -207,38 +303,66 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
           </div>
         );
       }
+
       case "pecas-perdidas": {
-        // Cálculos baseados em chartData
         const totalPerdidas = chartData.reduce((acc, item) => acc + (item.quantidade || 0), 0);
         const mediaPerdidas = chartData.length > 0 ? Math.round(totalPerdidas / chartData.length) : 0;
         const maiorPerda = chartData.reduce((max, item) => item.quantidade > max ? item.quantidade : max, 0);
         
-        // Calcular bancas únicas
-        const bancasUnicas = new Set();
+        const bancasUnicas = new Set<string>();
         chartData.forEach(item => {
           if (item.bancas && item.bancas !== 'N/A') {
-            item.bancas.split(', ').forEach(banca => bancasUnicas.add(banca.trim()));
+            item.bancas.split(', ').forEach((banca: string) => bancasUnicas.add(banca.trim()));
           }
         });
         
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-            <div className="p-4 bg-red-50 rounded-lg border border-red-200 hover:shadow-sm transition-all dark:bg-red-950/50 dark:border-red-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-red-700 dark:text-red-300">Total de Peças Perdidas</p>
-              <p className="text-xl font-bold text-red-800 dark:text-red-200">{totalPerdidas} unid.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#E63946] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#E63946] dark:text-rose-400 uppercase tracking-wider">Total Perdidas</p>
+                <div className="p-1.5 bg-rose-100 dark:bg-rose-950/60 rounded-md text-rose-600 dark:text-rose-400">
+                  <AlertTriangle className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {totalPerdidas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+              </h4>
             </div>
-            <div className="p-4 bg-amber-50 rounded-lg border border-amber-200 hover:shadow-sm transition-all dark:bg-amber-950/50 dark:border-amber-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-amber-700 dark:text-amber-300">Média Mensal</p>
-              <p className="text-xl font-bold text-amber-800 dark:text-amber-200">{mediaPerdidas} unid.</p>
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#D48806] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#D48806] dark:text-amber-400 uppercase tracking-wider">Média Mensal</p>
+                <div className="p-1.5 bg-amber-100 dark:bg-amber-950/60 rounded-md text-amber-600 dark:text-amber-400">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {mediaPerdidas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un./mês</span>
+              </h4>
             </div>
-            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 hover:shadow-sm transition-all dark:bg-blue-950/50 dark:border-blue-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-blue-700 dark:text-blue-300">Maior Perda</p>
-              <p className="text-xl font-bold text-blue-800 dark:text-blue-200">{maiorPerda} unid.</p>
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#003D9B] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Pico de Perdas</p>
+                <div className="p-1.5 bg-blue-100 dark:bg-blue-950/60 rounded-md text-[#003D9B] dark:text-blue-400">
+                  <BarChart3 className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {maiorPerda.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+              </h4>
             </div>
-            <div className="p-4 bg-orange-50 rounded-lg border border-orange-200 hover:shadow-sm transition-all dark:bg-orange-950/50 dark:border-orange-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-orange-700 dark:text-orange-300">Bancas Envolvidas</p>
-              <p className="text-lg font-bold text-orange-800 dark:text-orange-200">{bancasUnicas.size}</p>
-              <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#722ED1] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Bancas com Perdas</p>
+                <div className="p-1.5 bg-purple-100 dark:bg-purple-950/60 rounded-md text-purple-600 dark:text-purple-400">
+                  <Store className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">{bancasUnicas.size} bancas</h4>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">
                 {Array.from(bancasUnicas).slice(0, 3).join(', ')}
                 {bancasUnicas.size > 3 && '...'}
               </p>
@@ -246,38 +370,66 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
           </div>
         );
       }
+
       case "pecas-recebidas": {
-        // Cálculos baseados em chartData
         const totalRecebidas = chartData.reduce((acc, item) => acc + (item.quantidade || 0), 0);
         const mediaRecebidas = chartData.length > 0 ? Math.round(totalRecebidas / chartData.length) : 0;
         const maiorRecebimento = chartData.reduce((max, item) => item.quantidade > max ? item.quantidade : max, 0);
         
-        // Calcular bancas únicas
-        const bancasUnicas = new Set();
+        const bancasUnicas = new Set<string>();
         chartData.forEach(item => {
           if (item.bancas && item.bancas !== 'N/A') {
-            item.bancas.split(', ').forEach(banca => bancasUnicas.add(banca.trim()));
+            item.bancas.split(', ').forEach((banca: string) => bancasUnicas.add(banca.trim()));
           }
         });
         
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-            <div className="p-4 bg-green-50 rounded-lg border border-green-200 hover:shadow-sm transition-all dark:bg-green-950/50 dark:border-green-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-green-700 dark:text-green-300">Total de Peças Recebidas</p>
-              <p className="text-xl font-bold text-green-800 dark:text-green-200">{totalRecebidas} unid.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#389E0D] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#389E0D] dark:text-emerald-400 uppercase tracking-wider">Total Recebidas</p>
+                <div className="p-1.5 bg-emerald-100 dark:bg-emerald-950/60 rounded-md text-emerald-600 dark:text-emerald-400">
+                  <Package className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {totalRecebidas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+              </h4>
             </div>
-            <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 hover:shadow-sm transition-all dark:bg-blue-950/50 dark:border-blue-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-blue-700 dark:text-blue-300">Média Mensal</p>
-              <p className="text-xl font-bold text-blue-800 dark:text-blue-200">{mediaRecebidas} unid.</p>
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#003D9B] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Média Mensal</p>
+                <div className="p-1.5 bg-blue-100 dark:bg-blue-950/60 rounded-md text-[#003D9B] dark:text-blue-400">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {mediaRecebidas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un./mês</span>
+              </h4>
             </div>
-            <div className="p-4 bg-purple-50 rounded-lg border border-purple-200 hover:shadow-sm transition-all dark:bg-purple-950/50 dark:border-purple-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-purple-700 dark:text-purple-300">Maior Recebimento</p>
-              <p className="text-xl font-bold text-purple-800 dark:text-purple-200">{maiorRecebimento} unid.</p>
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#722ED1] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Maior Retorno</p>
+                <div className="p-1.5 bg-purple-100 dark:bg-purple-950/60 rounded-md text-purple-600 dark:text-purple-400">
+                  <CheckCircle className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">
+                {maiorRecebimento.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+              </h4>
             </div>
-            <div className="p-4 bg-teal-50 rounded-lg border border-teal-200 hover:shadow-sm transition-all dark:bg-teal-950/50 dark:border-teal-800/50 dark:hover:shadow-md dark:hover:shadow-black/10">
-              <p className="text-sm text-teal-700 dark:text-teal-300">Bancas Envolvidas</p>
-              <p className="text-lg font-bold text-teal-800 dark:text-teal-200">{bancasUnicas.size}</p>
-              <p className="text-xs text-teal-600 dark:text-teal-400 mt-1">
+
+            <div className="p-4 bg-card rounded-xl border border-border border-l-4 border-l-[#D48806] hover:shadow-md transition-all">
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[11px] font-semibold text-[#D48806] dark:text-amber-400 uppercase tracking-wider">Bancas Entregadoras</p>
+                <div className="p-1.5 bg-amber-100 dark:bg-amber-950/60 rounded-md text-amber-600 dark:text-amber-400">
+                  <Store className="h-4 w-4" />
+                </div>
+              </div>
+              <h4 className="text-xl font-bold text-foreground">{bancasUnicas.size} bancas</h4>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">
                 {Array.from(bancasUnicas).slice(0, 3).join(', ')}
                 {bancasUnicas.size > 3 && '...'}
               </p>
@@ -285,13 +437,14 @@ export function ReportChart({ type, dateRange }: ReportChartProps) {
           </div>
         );
       }
+
       default:
         return null;
     }
   };
 
   return (
-    <div>
+    <div className="space-y-2">
       {renderChart()}
       {getAdditionalInfo()}
     </div>

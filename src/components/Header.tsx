@@ -17,6 +17,8 @@ import { NotificationSettings } from "./NotificationSettings";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { BRAND_CONFIG } from "@/config/brand";
+
 interface HeaderProps {
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
@@ -70,6 +72,12 @@ export default function Header({ sidebarOpen, setSidebarOpen }: HeaderProps) {
           <Menu className="h-5 w-5" />
           <span className="sr-only">Toggle menu</span>
         </Button>
+
+        <div className="hidden sm:flex items-center gap-2">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
+            {BRAND_CONFIG.name} • Gestão & Produção
+          </span>
+        </div>
       </div>
       
       <div className="flex items-center gap-x-4">

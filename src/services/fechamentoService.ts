@@ -6,8 +6,9 @@ import { Banca, FechamentoBanca, FichaFechamento, RelatorioSemanal } from "@/typ
 import { formatDateBR, getCurrentWeekRange, getWeekString, parseDate } from "@/utils/dateUtils";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getApiUrl } from '@/config/api';
 
-const API_URL = 'http://192.168.100.129:8687/api';
+const API_URL = getApiUrl();
 
 /**
  * Filtra as fichas recebidas no período especificado
@@ -381,7 +382,7 @@ export async function gerarComprovantePDF(fechamento: FechamentoBanca): Promise<
     doc.line(120, yAssinatura, 190, yAssinatura);
     doc.setFontSize(10);
     doc.text('Banca', 45, yAssinatura + 6, { align: 'center' });
-    doc.text('Fire Blue', 155, yAssinatura + 6, { align: 'center' });
+    doc.text('Sete Malhas', 155, yAssinatura + 6, { align: 'center' });
     // Data no rodapé
     const dataRodape = new Date().toLocaleDateString('pt-BR');
     doc.setFontSize(10);

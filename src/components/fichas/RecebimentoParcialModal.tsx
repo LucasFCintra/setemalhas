@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getApiUrl } from '@/config/api';
 import {
   Dialog,
   DialogContent,
@@ -76,7 +77,7 @@ export function RecebimentoParcialModal({
 
     try {
       // Registrar o recebimento parcial
-      await axios.post('http://192.168.100.129:8687/api/recebimentos-parciais', {
+      await axios.post(`${getApiUrl()}/recebimentos-parciais`, {
         ficha_id: ficha.id,
         quantidade_recebida: parseInt(quantidadeRecebida),
         observacoes: observacoes.trim(),

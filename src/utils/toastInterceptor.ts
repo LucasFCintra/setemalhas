@@ -1,13 +1,24 @@
 import { toast } from '@/components/ui/sonner';
 
+type ToastFunction = (message: string | React.ReactNode, data?: Record<string, unknown>) => string | number;
+
 // Funções originais do toast
-let originalSuccess: any;
-let originalError: any;
-let originalWarning: any;
-let originalInfo: any;
+let originalSuccess: ToastFunction | null = null;
+let originalError: ToastFunction | null = null;
+let originalWarning: ToastFunction | null = null;
+let originalInfo: ToastFunction | null = null;
+
+export interface NotificationInterceptorSettings {
+  enabled: boolean;
+  showSuccess: boolean;
+  showError: boolean;
+  showWarning: boolean;
+  showInfo: boolean;
+  duration: number;
+}
 
 // Configurações atuais
-let currentSettings = {
+let currentSettings: NotificationInterceptorSettings = {
   enabled: true,
   showSuccess: true,
   showError: true,
@@ -35,56 +46,56 @@ function isNotificationEnabled(type: 'success' | 'error' | 'warning' | 'info'): 
 }
 
 // Função para interceptar os toasts
-export function interceptToasts(settings: any) {
+export function interceptToasts(settings: NotificationInterceptorSettings) {
   currentSettings = settings;
   
   // Salvar funções originais apenas uma vez
   if (!originalSuccess) {
-    originalSuccess = toast.success;
-    originalError = toast.error;
-    originalWarning = toast.warning;
-    originalInfo = toast.info;
+    originalSuccess = toast.success as ToastFunction;
+    originalError = toast.error as ToastFunction;
+    originalWarning = toast.warning as ToastFunction;
+    originalInfo = toast.info as ToastFunction;
   }
 
   // Sobrescrever toast.success
-  toast.success = (message: string, options?: any) => {
-    if (!isNotificationEnabled('success')) return;
+  toast.success = (message: string | React.ReactNode, options?: Record<string, unknown>) => {
+    if (!isNotificationEnabled('success')) return '';
     
     const duration = options?.duration || currentSettings.duration * 1000;
-    return originalSuccess(message, { ...options, duration });
+    return originalSuccess ? originalSuccess(message, { ...options, duration }) : '';
   };
 
   // Sobrescrever toast.error
-  toast.error = (message: string, options?: any) => {
-    if (!isNotificationEnabled('error')) return;
+  toast.error = (message: string | React.ReactNode, options?: Record<string, unknown>) => {
+    if (!isNotificationEnabled('error')) return '';
     
     const duration = options?.duration || currentSettings.duration * 1000;
-    return originalError(message, { ...options, duration });
+    return originalError ? originalError(message, { ...options, duration }) : '';
   };
 
   // Sobrescrever toast.warning
-  toast.warning = (message: string, options?: any) => {
-    if (!isNotificationEnabled('warning')) return;
+  toast.warning = (message: string | React.ReactNode, options?: Record<string, unknown>) => {
+    if (!isNotificationEnabled('warning')) return '';
     
     const duration = options?.duration || currentSettings.duration * 1000;
-    return originalWarning(message, { ...options, duration });
+    return originalWarning ? originalWarning(message, { ...options, duration }) : '';
   };
 
   // Sobrescrever toast.info
-  toast.info = (message: string, options?: any) => {
-    if (!isNotificationEnabled('info')) return;
+  toast.info = (message: string | React.ReactNode, options?: Record<string, unknown>) => {
+    if (!isNotificationEnabled('info')) return '';
     
     const duration = options?.duration || currentSettings.duration * 1000;
-    return originalInfo(message, { ...options, duration });
+    return originalInfo ? originalInfo(message, { ...options, duration }) : '';
   };
 }
 
 // Função para restaurar as funções originais
 export function restoreToasts() {
-  if (originalSuccess) {
+  if (originalSuccess && originalError && originalWarning && originalInfo) {
     toast.success = originalSuccess;
     toast.error = originalError;
     toast.warning = originalWarning;
     toast.info = originalInfo;
   }
-} 
+}

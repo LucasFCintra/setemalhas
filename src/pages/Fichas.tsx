@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { getApiUrl } from "@/config/api";
 import { 
   Package, FileText, Download, Filter, Edit, Trash2, Plus, 
-  Search, Loader2, Scissors, History, CheckCircle, Clock, CircleDot, Truck, MoveRight, Copy, AlertTriangle, MoreVertical, BarChart3 
+  Search, Loader2, Scissors, History, CheckCircle, Clock, CircleDot, Truck, MoveRight, Copy, AlertTriangle, MoreVertical, BarChart3,
+  ArrowRight, TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,10 +107,11 @@ export default function Fichas() {
   // Estado para produtos
   const [produtos, setProdutos] = useState<Produto[]>([]);
   
-  // Estatísticas (agora usando todasFichas ao invés de filteredData)
-  const totalPecasCortadas = todasFichas.reduce((total, ficha) => total + ficha.quantidade, 0);
-  const totalFichasCriadas = todasFichas.length;
-  const totalFichasConcluidas = todasFichas.filter(ficha => ficha.status === "concluido").length;
+  // Estatísticas defensivas usando todasFichas de forma segura
+  const safeTodasFichas = Array.isArray(todasFichas) ? todasFichas : [];
+  const totalPecasCortadas = safeTodasFichas.reduce((total, ficha) => total + (Number(ficha?.quantidade) || 0), 0);
+  const totalFichasCriadas = safeTodasFichas.length;
+  const totalFichasConcluidas = safeTodasFichas.filter(ficha => ficha?.status === "concluido").length;
   
   // Estado para filtrar bancas
   const [bancaSearchQuery, setBancaSearchQuery] = useState("");
@@ -119,48 +122,28 @@ export default function Fichas() {
   // Estado para armazenar as perdas por ficha
   const [perdasPorFicha, setPerdasPorFicha] = useState<Record<number, number>>({});
   
-  // Função para carregar as perdas das fichas
-  const carregarPerdas = async (fichas: Ficha[]) => {
-    try {
-      const perdas: Record<number, number> = {};
-      
-      // Para cada ficha concluída, buscar as movimentações de perda
-      for (const ficha of fichas.filter(f => f.status === "concluido")) {
-        const response = await fetch(`http://192.168.100.129:8687/api/movimentacoes-fichas/${ficha.id}`);
-        const movimentacoes = await response.json();
-        
-        // Somar todas as perdas da ficha
-        const totalPerdas = movimentacoes
-          .filter((m: any) => m.tipo === "Perda")
-          .reduce((total: number, m: any) => total + m.quantidade, 0);
-        
-        perdas[ficha.id] = totalPerdas;
-      }
-      
-      setPerdasPorFicha(perdas);
-    } catch (error) {
-      console.error("Erro ao carregar perdas:", error);
-    }
-  };
-  
-  // Função para carregar as fichas
+  // Função para carregar as fichas com tratamento defensivo
   const carregarFichas = async () => {
     try {
       setIsLoading(true);
-      const fichas = await fichasService.listarFichas();
-      setTodasFichas(fichas);
-      setFilteredData(fichas);
-      
-      // Carregar resumo de status
-      const response = await fetch('http://192.168.100.129:8687/api/fichas/summary/status');
-      const summary = await response.json();
-      setStatusSummary(summary);
-      
-      // Carregar perdas para fichas concluídas
-      await carregarPerdas(fichas);
+
+      const [data, summaryRes] = await Promise.all([
+        fichasService.listarFichas().catch(() => []),
+        fetch(`${getApiUrl()}/fichas/summary/status`).then(res => res.ok ? res.json() : null).catch(() => null)
+      ]);
+
+      const safeData = Array.isArray(data) ? data : [];
+      setTodasFichas(safeData);
+      setFilteredData(safeData);
+
+      if (summaryRes && typeof summaryRes === 'object') {
+        setStatusSummary(summaryRes);
+      }
     } catch (error) {
       toast.error("Erro ao carregar fichas");
       console.error(error);
+      setTodasFichas([]);
+      setFilteredData([]);
     } finally {
       setIsLoading(false);
     }
@@ -640,15 +623,15 @@ export default function Fichas() {
       let fichas;
       
       if (status === "em_producao") {
-        const response = await fetch('http://192.168.100.129:8687/api/fichas');
+        const response = await fetch(`${getApiUrl()}/fichas`);
         const todasFichas = await response.json();
-        fichas = todasFichas.filter(f => f.status === "em_producao");
+        fichas = todasFichas.filter((f: any) => f.status === "em_producao");
       } else if (status === "recebido_parcialmente") {
-        const response = await fetch('http://192.168.100.129:8687/api/fichas');
+        const response = await fetch(`${getApiUrl()}/fichas`);
         const todasFichas = await response.json();
-        fichas = todasFichas.filter(f => f.status === "em_producao" && f.quantidade_recebida > 0);
+        fichas = todasFichas.filter((f: any) => f.status === "em_producao" && f.quantidade_recebida > 0);
       } else {
-        const response = await fetch(`http://192.168.100.129:8687/api/fichas/list/${status}`);
+        const response = await fetch(`${getApiUrl()}/fichas/list/${status}`);
         fichas = await response.json();
       }
       
@@ -719,7 +702,7 @@ export default function Fichas() {
       setFilteredData(novaLista);
       
       // Atualizar o resumo de status
-      const response = await fetch('http://192.168.100.129:8687/api/fichas/summary/status');
+      const response = await fetch(`${getApiUrl()}/fichas/summary/status`);
       const summary = await response.json();
       setStatusSummary(summary);
       
@@ -1043,160 +1026,277 @@ export default function Fichas() {
   };
   
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-center border-b border-border pb-4">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header com Ações Rápidas */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Controle de Fichas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gerencie fichas de produção e acompanhe o fluxo de trabalho
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Controle de Fichas</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              {totalFichasCriadas} Fichas
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Gerencie o ciclo produtivo das facções e acompanhe as movimentações em tempo real
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Exportar Relatório
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium border-border hover:bg-accent flex items-center gap-1.5 shadow-xs">
+                <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                Exportar
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExport("excel")}>
-                <Download className="w-4 h-4 mr-2" /> 
-                Excel
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onClick={() => handleExport("excel")} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-emerald-600" /> 
+                Planilha Excel
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("pdf")}> 
-                <Download className="w-4 h-4 mr-2" /> 
-                PDF
+              <DropdownMenuItem onClick={() => handleExport("pdf")} className="text-xs cursor-pointer"> 
+                <Download className="w-3.5 h-3.5 mr-2 text-rose-600" /> 
+                Relatório PDF
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <ActionButton
+
+          <Button
             size="sm"
-            startIcon={<Plus className="h-4 w-4" />}
             onClick={handleAddFicha}
-            className="bg-primary hover:bg-primary/90"
+            className="h-9 px-4 text-xs font-semibold bg-[#003D9B] hover:bg-[#002D73] text-white flex items-center gap-1.5 shadow-sm transition-all hover:shadow-md"
           >
+            <Plus className="h-4 w-4" />
             Nova Ficha
-          </ActionButton>
+          </Button>
         </div>
       </div>
       
-      {/* Cards de estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in duration-700">
-        <Card className="border-blue-200 bg-blue-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-blue-800 dark:bg-blue-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total de Peças Cortadas</CardTitle>
-            <Scissors className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{totalPecasCortadas}</div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">
-              Unidades cortadas para produção
-            </p>
+      {/* KPI Cards Padronizados com o Dashboard */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Peças Cortadas */}
+        <Card className="border-l-4 border-l-[#003D9B] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Peças Cortadas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {totalPecasCortadas.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-lg text-[#003D9B] dark:text-blue-400">
+                <Scissors className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <CheckCircle className="h-3.5 w-3.5" />
+              <span>Volume acumulado</span>
+            </div>
           </CardContent>
         </Card>
-        <Card className="border-purple-200 bg-purple-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-purple-800 dark:bg-purple-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Total de Fichas Criadas</CardTitle>
-            <FileText className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">{totalFichasCriadas}</div>
-            <p className="text-xs text-purple-600 dark:text-purple-400">
-              Fichas registradas no sistema
-            </p>
+
+        {/* Card 2: Total de Fichas Criadas */}
+        <Card className="border-l-4 border-l-[#D48806] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#D48806] dark:text-amber-400 uppercase tracking-wider">Total de Fichas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {totalFichasCriadas} <span className="text-xs font-normal text-muted-foreground">registros</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-amber-100 dark:bg-amber-950/60 rounded-lg text-[#D48806] dark:text-amber-400">
+                <FileText className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+              <Clock className="h-3.5 w-3.5" />
+              <span>Em circulação ativa</span>
+            </div>
           </CardContent>
         </Card>
-        <Card className="border-green-200 bg-green-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-green-800 dark:bg-green-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Total de Fichas Concluídas</CardTitle>
-            <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">{totalFichasConcluidas}</div>
-            <p className="text-xs text-green-600 dark:text-green-400">
-              Fichas já finalizadas
-            </p>
+
+        {/* Card 3: Fichas Concluídas */}
+        <Card className="border-l-4 border-l-[#00687B] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#00687B] dark:text-cyan-400 uppercase tracking-wider">Fichas Concluídas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {totalFichasConcluidas} <span className="text-xs font-normal text-muted-foreground">finalizadas</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-cyan-100 dark:bg-cyan-950/60 rounded-lg text-[#00687B] dark:text-cyan-400">
+                <CheckCircle className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-xs font-medium text-cyan-600 dark:text-cyan-400">
+              <Package className="h-3.5 w-3.5" />
+              <span>Prontas para expedição</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card 4: Taxa de Conclusão */}
+        <Card className="border-l-4 border-l-emerald-600 bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Taxa de Conclusão</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {totalFichasCriadas > 0 ? ((totalFichasConcluidas / totalFichasCriadas) * 100).toFixed(1) : "0.0"}%
+                </h3>
+              </div>
+              <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg text-emerald-600 dark:text-emerald-400">
+                <BarChart3 className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Eficiência operacional</span>
+            </div>
           </CardContent>
         </Card>
       </div>
       
-      {/* Card de Rastreamento */}
-      <Card className="border border-border hover:shadow-md transition-all animate-in fade-in duration-1000 dark:shadow-lg dark:shadow-black/20 dark:hover:shadow-xl dark:hover:shadow-black/30">
-        <CardHeader className="bg-muted/30 border-b border-border dark:bg-muted/20">
-          <CardTitle className="text-foreground">Rastreamento Geral</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Fluxo de trabalho e situação atual das fichas. Clique em um status para filtrar.
-          </p>
+      {/* Card de Rastreamento de Produção (Workflow 4 Etapas idêntico ao Dashboard) */}
+      <Card className="border shadow-sm">
+        <CardHeader className="bg-muted/30 border-b pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+                <Scissors className="h-5 w-5 text-primary" />
+                Rastreamento Geral de Produção
+              </CardTitle>
+              <p className="text-xs text-muted-foreground mt-1">
+                Fluxo de trabalho e situação atual das fichas em tempo real. Clique em uma etapa para filtrar a tabela abaixo.
+              </p>
+            </div>
+            {/* Pílulas de Status */}
+            <div className="flex items-center gap-3 text-xs font-semibold shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF7E6] text-[#D48806] dark:bg-amber-950/60 dark:text-amber-300 border border-[#D48806]/20">
+                <span className="w-2 h-2 rounded-full bg-[#D48806]"></span> Ganhando Volume
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F0FF] text-[#003D9B] dark:bg-blue-950/60 dark:text-blue-300 border border-[#003D9B]/20">
+                <span className="w-2 h-2 rounded-full bg-[#003D9B]"></span> Dentro do Padrão
+              </span>
+              <Button variant="ghost" size="xs" onClick={carregarFichas} className="text-xs text-muted-foreground hover:text-foreground">
+                <History className="h-3.5 w-3.5 mr-1" /> Ver Todas
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row items-center justify-between py-4">
-            <StatusTrackingCard 
-              icon={<FileText className="h-10 w-10 text-foreground" />}
-              count={String(todasFichas.length)}
-              label="Todas"
-              sublabel="Exibir todas as fichas"
-              className="bg-muted border border-border mb-4 md:mb-0 w-full md:w-1/4 cursor-pointer hover:bg-accent transition-colors dark:bg-muted/30 dark:border-border dark:hover:bg-accent/20"
-              onClick={carregarFichas}
-            />
-
-            <div className="hidden md:flex items-center justify-center w-1/6">
-              <MoveRight className="h-10 w-10 text-foreground font-bold stroke-2" />
-            </div>
-            
-            <StatusTrackingCard 
-              icon={<Clock className="h-10 w-10 text-amber-500 dark:text-amber-400" />}
-              count={String(statusSummary.aguardando_retirada)}
-              label="Aguardando Retirada"
-              sublabel={`${calcularQuantidadeAguardandoRetirada(filteredData)} itens`}
-              className="bg-amber-50 border-amber-200 mb-4 md:mb-0 w-full md:w-1/4 cursor-pointer hover:bg-amber-100 transition-colors dark:bg-amber-950 dark:border-amber-800 dark:hover:bg-amber-900"
+          <div className="flex flex-col md:flex-row items-center justify-between gap-3">
+            {/* Step 1: Aguardando Retirada */}
+            <div 
               onClick={() => handleAbrirPorStatus("aguardando_retirada")}
-            />
-            
-            <div className="hidden md:flex items-center justify-center w-1/6">
-              <MoveRight className="h-10 w-10 text-foreground font-bold stroke-2" />
+              className={`flex flex-col items-center text-center p-5 rounded-xl border-2 transition-all cursor-pointer flex-1 w-full group ${
+                filtros.status === "aguardando_retirada" 
+                  ? "border-[#D48806] bg-amber-50/50 dark:bg-amber-950/30 shadow-md" 
+                  : "border-slate-200 dark:border-slate-800 bg-card hover:border-[#D48806] hover:shadow-md"
+              }`}
+            >
+              <div className="w-12 h-12 rounded-full border-2 border-[#D48806] bg-[#FFF7E6] dark:bg-amber-950/60 flex items-center justify-center text-[#D48806] dark:text-amber-400 mb-3 group-hover:scale-110 transition-transform">
+                <Clock className="h-6 w-6" />
+              </div>
+              <span className="text-3xl font-extrabold text-foreground">
+                {statusSummary.aguardando_retirada}
+              </span>
+              <p className="text-xs font-bold text-muted-foreground mt-1">Aguardando Retirada</p>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                <div className="bg-[#D48806] h-full transition-all" style={{ width: `${Math.min(100, statusSummary.aguardando_retirada * 10)}%` }}></div>
+              </div>
+              <p className="text-[11px] font-semibold text-[#D48806] mt-2">
+                {calcularQuantidadeAguardandoRetirada(filteredData)} peças
+              </p>
             </div>
-            
-            <StatusTrackingCard 
-              icon={<CircleDot className="h-10 w-10 text-blue-500 dark:text-blue-400" />}
-              count={String(statusSummary.em_producao)}
-              label="Em Produção"
-              sublabel={`${calcularQuantidadeEmProducao(filteredData)} itens com bancas`}
-              className="bg-blue-50 border-blue-200 mb-4 md:mb-0 w-full md:w-1/4 cursor-pointer hover:bg-blue-100 transition-colors dark:bg-blue-950 dark:border-blue-800 dark:hover:bg-blue-900"
+
+            {/* Arrow 1 */}
+            <ArrowRight className="h-5 w-5 text-muted-foreground/40 hidden md:block shrink-0" />
+
+            {/* Step 2: Em Produção (Destaque Bordas Azuis) */}
+            <div 
               onClick={() => handleAbrirPorStatus("em_producao")}
-            />
-            
-            <div className="hidden md:flex items-center justify-center w-1/6">
-              <MoveRight className="h-10 w-10 text-foreground font-bold stroke-2" />
+              className={`flex flex-col items-center text-center p-5 rounded-xl border-2 transition-all cursor-pointer flex-1 w-full group ${
+                filtros.status === "em_producao" 
+                  ? "border-[#003D9B] bg-blue-50/50 dark:bg-blue-950/30 shadow-md" 
+                  : "border-[#003D9B] dark:border-blue-500 shadow-sm bg-card hover:shadow-lg"
+              }`}
+            >
+              <div className="w-12 h-12 rounded-full bg-[#003D9B] flex items-center justify-center text-white mb-3 shadow-xs group-hover:scale-110 transition-transform">
+                <CircleDot className="h-6 w-6" />
+              </div>
+              <span className="text-3xl font-extrabold text-[#003D9B] dark:text-blue-400">
+                {statusSummary.em_producao}
+              </span>
+              <p className="text-xs font-bold text-foreground mt-1">Em Produção</p>
+              <div className="w-full bg-blue-100 dark:bg-blue-950 h-1.5 rounded-full mt-3 overflow-hidden">
+                <div className="bg-[#003D9B] dark:bg-blue-500 h-full transition-all" style={{ width: `${Math.min(100, statusSummary.em_producao * 5)}%` }}></div>
+              </div>
+              <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 mt-2">
+                {calcularQuantidadeEmProducao(filteredData)} peças em bancas
+              </p>
             </div>
-            
-            <StatusTrackingCard 
-              icon={<Package className="h-10 w-10 text-yellow-500 dark:text-yellow-400" />}
-              count={String(todasFichas.filter(f => f.status === "em_producao" && f.quantidade_recebida > 0).length)}
-              label="Recebido Parcialmente"
-              sublabel={`${calcularQuantidadeRecebidaParcialmente(todasFichas)} itens recebidos`}
-              className="bg-yellow-50 border-yellow-200 mb-4 md:mb-0 w-full md:w-1/4 cursor-pointer hover:bg-yellow-100 transition-colors dark:bg-yellow-950 dark:border-yellow-800 dark:hover:bg-yellow-900"
+
+            {/* Arrow 2 */}
+            <ArrowRight className="h-5 w-5 text-muted-foreground/40 hidden md:block shrink-0" />
+
+            {/* Step 3: Recebido Parcialmente */}
+            <div 
               onClick={() => handleAbrirPorStatus("recebido_parcialmente")}
-            />
-            
-            <div className="hidden md:flex items-center justify-center w-1/6">
-              <MoveRight className="h-10 w-10 text-foreground font-bold stroke-2" />
+              className={`flex flex-col items-center text-center p-5 rounded-xl border-2 transition-all cursor-pointer flex-1 w-full group ${
+                filtros.status === "recebido_parcialmente" 
+                  ? "border-amber-500 bg-amber-50/50 dark:bg-amber-950/30 shadow-md" 
+                  : "border-slate-200 dark:border-slate-800 bg-card hover:border-slate-400 hover:shadow-md"
+              }`}
+            >
+              <div className="w-12 h-12 rounded-full border-2 border-slate-400 dark:border-slate-600 bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-600 dark:text-slate-400 mb-3 group-hover:scale-110 transition-transform">
+                <Package className="h-6 w-6" />
+              </div>
+              <span className="text-3xl font-extrabold text-foreground">
+                {todasFichas.filter(f => f.status === "em_producao" && f.quantidade_recebida > 0).length}
+              </span>
+              <p className="text-xs font-bold text-muted-foreground mt-1">Recebido Parcialmente</p>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                <div className="bg-slate-500 h-full transition-all" style={{ width: '45%' }}></div>
+              </div>
+              <p className="text-[11px] font-semibold text-slate-500 mt-2">
+                {calcularQuantidadeRecebidaParcialmente(todasFichas)} fichas com parcial
+              </p>
             </div>
-            
-            <StatusTrackingCard 
-              icon={<CheckCircle className="h-10 w-10 text-green-500 dark:text-green-400" />}
-              count={String(statusSummary.concluido)}
-              label="Concluídas"
-              sublabel={`${calcularQuantidadeConcluida(filteredData)} itens concluídos`}
-              className="bg-green-50 border-green-200 w-full md:w-1/4 cursor-pointer hover:bg-green-100 transition-colors dark:bg-green-950 dark:border-green-800 dark:hover:bg-green-900"
+
+            {/* Arrow 3 */}
+            <ArrowRight className="h-5 w-5 text-muted-foreground/40 hidden md:block shrink-0" />
+
+            {/* Step 4: Concluídas */}
+            <div 
               onClick={() => handleAbrirPorStatus("concluido")}
-            />
+              className={`flex flex-col items-center text-center p-5 rounded-xl border-2 transition-all cursor-pointer flex-1 w-full group ${
+                filtros.status === "concluido" 
+                  ? "border-[#00687B] bg-cyan-50/50 dark:bg-cyan-950/30 shadow-md" 
+                  : "border-cyan-200 dark:border-cyan-900 bg-card hover:border-[#00687B] hover:shadow-md"
+              }`}
+            >
+              <div className="w-12 h-12 rounded-full bg-[#AFECFF] dark:bg-cyan-950 flex items-center justify-center text-[#00687B] dark:text-cyan-400 mb-3 group-hover:scale-110 transition-transform">
+                <CheckCircle className="h-6 w-6" />
+              </div>
+              <span className="text-3xl font-extrabold text-foreground">
+                {statusSummary.concluido}
+              </span>
+              <p className="text-xs font-bold text-muted-foreground mt-1">Concluídas</p>
+              <div className="w-full bg-cyan-100 dark:bg-cyan-950 h-1.5 rounded-full mt-3 overflow-hidden">
+                <div className="bg-[#00687B] dark:bg-cyan-500 h-full transition-all" style={{ width: '100%' }}></div>
+              </div>
+              <p className="text-[11px] font-semibold text-[#00687B] dark:text-cyan-400 mt-2">
+                {calcularQuantidadeConcluida(filteredData)} peças finalizadas
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
       
-      {/* Tabela de Fichas */}
-      <div className="bg-card border border-border rounded-lg shadow-sm hover:shadow-md transition-all animate-in fade-in duration-1000 dark:shadow-lg dark:shadow-black/20 dark:hover:shadow-xl dark:hover:shadow-black/30">
+      {/* Tabela de Fichas com visual limpo */}
+      <div className="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
         <DataTable 
           data={filteredData}
           columns={columns}

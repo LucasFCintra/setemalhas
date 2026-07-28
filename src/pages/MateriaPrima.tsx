@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { BRAND_CONFIG } from "@/config/brand";
 import { Package, FileText, Download, Filter, Edit, Trash2, Plus, Search, Loader2, Scissors, History, Pencil, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,9 +36,9 @@ import { materiaPrimaService, Bobina, Movimentacao, Estoque } from "@/services/m
 import { ReactNode } from "react";
 import { io } from 'socket.io-client';
 import jsPDF from 'jspdf';
-import * as XLSX from 'xlsx';
+import { getApiUrl, getSocketUrl } from '@/config/api';
 
-const API_URL = 'http://192.168.100.129:8687/api';
+const API_URL = getApiUrl();
 
 export default function MateriaPrima() {
   const [isLoading, setIsLoading] = useState(false);
@@ -319,7 +320,7 @@ export default function MateriaPrima() {
         { 'Métrica': 'Sem Estoque', 'Valor': estoque.semEstoque.length },
         { 'Métrica': '', 'Valor': '' }, // Linha em branco
         { 'Métrica': 'Data do Relatório', 'Valor': format(new Date(), 'dd/MM/yyyy às HH:mm', { locale: ptBR }) },
-        { 'Métrica': 'Gerado por', 'Valor': 'Sistema SGE FireBlue' }
+        { 'Métrica': 'Gerado por', 'Valor': BRAND_CONFIG.reports.generatedBy }
       ];
       
       const worksheetResumo = XLSX.utils.json_to_sheet(dadosResumo);
@@ -345,7 +346,7 @@ export default function MateriaPrima() {
       workbook.Props = {
         Title: 'Relatório de Bobinas - Controle de Matéria Prima',
         Subject: 'Relatório de Estoque de Bobinas',
-        Author: 'SGE FireBlue',
+        Author: BRAND_CONFIG.reports.author,
         CreatedDate: new Date(),
         Keywords: 'bobinas, estoque, matéria prima, relatório',
         Category: 'Relatório de Estoque'
@@ -821,13 +822,16 @@ export default function MateriaPrima() {
       accessor: "status" as keyof Bobina,
       header: "Status",
       cell: (row: Bobina) => {
-        let color = "bg-green-100 text-green-800";
-        if (row.status === "baixo_estoque") color = "bg-yellow-100 text-yellow-800";
-        if (row.status === "sem_estoque") color = "bg-red-100 text-red-800";
+        let variant = "default";
+        if (row.status === "em_estoque") variant = "success";
+        if (row.status === "baixo_estoque") variant = "warning";
+        if (row.status === "sem_estoque") variant = "destructive";
         
         return (
-          <Badge variant="outline" className={`${color}`}>
-            {row.status}
+          <Badge variant={variant as any} className="capitalize font-medium">
+            {row.status === "em_estoque" ? "Em Estoque" :
+             row.status === "baixo_estoque" ? "Baixo Estoque" :
+             row.status === "sem_estoque" ? "Sem Estoque" : row.status}
           </Badge>
         );
       },
@@ -900,7 +904,7 @@ export default function MateriaPrima() {
   
   // Configurar Socket.IO
   useEffect(() => {
-    const newSocket = io('http://192.168.100.129:8687');
+    const newSocket = io(getSocketUrl());
     setSocket(newSocket);
 
     // Escutar eventos de atualização
@@ -942,98 +946,134 @@ export default function MateriaPrima() {
   }, []);
   
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-center border-b border-border pb-4">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header com Ações Rápidas - Padronizado com Fichas / Dashboard */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Controle de Bobinas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gerencie bobinas de matéria-prima e controle o estoque
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Controle de Matéria-Prima</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              {filteredData.length} Bobinas
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Gerencie bobinas de tecido, acompanhe saldos e controle cortes de matéria-prima
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Exportar Relatório
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium border-border hover:bg-accent flex items-center gap-1.5 shadow-xs">
+                <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                Exportar
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExport("excel")}> 
-                <Download className="w-4 h-4 mr-2" /> 
-                Excel
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onClick={() => handleExport("excel")} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-emerald-600" />
+                Planilha Excel
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("pdf")}> 
-                <Download className="w-4 h-4 mr-2" /> 
-                PDF
+              <DropdownMenuItem onClick={() => handleExport("pdf")} className="text-xs cursor-pointer">
+                <Download className="w-3.5 h-3.5 mr-2 text-rose-600" />
+                Relatório PDF
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <ActionButton
+
+          <Button
             size="sm"
-            startIcon={<Plus className="h-4 w-4" />}
             onClick={handleAddBobina}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="h-9 px-4 text-xs font-semibold bg-[#003D9B] hover:bg-[#002D73] text-white flex items-center gap-1.5 shadow-sm transition-all hover:shadow-md"
           >
+            <Plus className="h-4 w-4" />
             Nova Bobina
-          </ActionButton>
+          </Button>
         </div>
       </div>
       
-      {/* Cards de estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 animate-in fade-in duration-700">
-        <Card className="border-blue-200 bg-blue-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-blue-800 dark:bg-blue-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total de Bobinas</CardTitle>
-            <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{filteredData.length}</div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">
-              Bobinas cadastradas no sistema
-            </p>
+      {/* KPI Cards Padronizados com Dashboard / Fichas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Total de Bobinas */}
+        <Card className="border-l-4 border-l-[#003D9B] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Total de Bobinas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {filteredData.length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-lg text-[#003D9B] dark:text-blue-400">
+                <Package className="h-5 w-5" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
+              <History className="h-3.5 w-3.5" />
+              <span>Bobinas registradas</span>
+            </div>
           </CardContent>
         </Card>
-        <Card className="border-green-200 bg-green-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-green-800 dark:bg-green-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Bobinas com Estoque</CardTitle>
-            <Package className="h-5 w-5 text-green-600 dark:text-green-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
-              {estoque.emEstoque.length}
+
+        {/* Card 2: Em Estoque */}
+        <Card className="border-l-4 border-l-[#389E0D] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#389E0D] dark:text-emerald-400 uppercase tracking-wider">Em Estoque</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estoque.emEstoque.length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg text-emerald-600 dark:text-emerald-400">
+                <Package className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-green-600 dark:text-green-400">
-              Bobinas disponíveis para uso
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <Scissors className="h-3.5 w-3.5" />
+              <span>Prontas para uso</span>
+            </div>
           </CardContent>
         </Card>
-        <Card className="border-yellow-200 bg-yellow-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-yellow-800 dark:bg-yellow-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Baixo Estoque</CardTitle>
-            <Package className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
-              {estoque.baixoEstoque.length}
+
+        {/* Card 3: Baixo Estoque */}
+        <Card className="border-l-4 border-l-[#D48806] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#D48806] dark:text-amber-400 uppercase tracking-wider">Baixo Estoque</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estoque.baixoEstoque.length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-amber-100 dark:bg-amber-950/60 rounded-lg text-amber-600 dark:text-amber-400">
+                <Filter className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-yellow-600 dark:text-yellow-400">
-              Bobinas com estoque baixo
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+              <History className="h-3.5 w-3.5" />
+              <span>Atenção ao saldo</span>
+            </div>
           </CardContent>
         </Card>
-        <Card className="border-red-200 bg-red-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-red-800 dark:bg-red-950">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Bobinas sem Estoque</CardTitle>
-            <Package className="h-5 w-5 text-red-600 dark:text-red-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-700 dark:text-red-300">
-              {estoque.semEstoque.length}
+
+        {/* Card 4: Sem Estoque */}
+        <Card className="border-l-4 border-l-[#E63946] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#E63946] dark:text-rose-400 uppercase tracking-wider">Sem Estoque</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {estoque.semEstoque.length.toLocaleString('pt-BR')} <span className="text-xs font-normal text-muted-foreground">un.</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-rose-100 dark:bg-rose-950/60 rounded-lg text-rose-600 dark:text-rose-400">
+                <Trash2 className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-red-600 dark:text-red-400">
-              Bobinas que precisam de reposição
-            </p>
+            <div className="flex items-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              <FileText className="h-3.5 w-3.5" />
+              <span>Necessita reposição</span>
+            </div>
           </CardContent>
         </Card>
       </div>

@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useSocketIO } from "./useSocketIO";
 
-const API_URL = 'http://192.168.100.129:8687';
+import { getApiUrl } from '@/config/api';
+
+const API_URL = getApiUrl();
 
 export interface Cliente {
   idCliente?: number;
@@ -28,7 +30,7 @@ export function useClientes() {
   const fetchClientes = async () => {
     setIsLoading(true);
     try {
-      const response = await axios.get(`${API_URL}/api/clientes`);
+      const response = await axios.get(`${API_URL}/clientes`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
       setClientes(data);
       setError(null);
@@ -84,7 +86,7 @@ export function useClientes() {
   const adicionarCliente = async (cliente: Cliente) => {
     setIsLoading(true);
     try {
-      const response = await axios.post(`${API_URL}/api/clientes`, cliente);
+      const response = await axios.post(`${API_URL}/clientes`, cliente);
       setError(null);
       return response.data;
     } catch (err) {
@@ -99,7 +101,7 @@ export function useClientes() {
   const atualizarCliente = async (idCliente: number, cliente: Partial<Cliente>) => {
     setIsLoading(true);
     try {
-      const response = await axios.put(`${API_URL}/api/clientes`, { ...cliente, idCliente });
+      const response = await axios.put(`${API_URL}/clientes`, { ...cliente, idCliente });
       setError(null);
       return response.data;
     } catch (err) {
@@ -114,7 +116,7 @@ export function useClientes() {
   const excluirCliente = async (idCliente: number) => {
     setIsLoading(true);
     try {
-      const response = await axios.delete(`${API_URL}/api/clientes/${idCliente}`);
+      const response = await axios.delete(`${API_URL}/clientes/${idCliente}`);
       setError(null);
       return response.data;
     } catch (err) {

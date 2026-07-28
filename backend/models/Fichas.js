@@ -4,7 +4,7 @@ const Produtos = require("./Produtos")
 class FichasModel {
   async findAll() {
     try {
-      const result = await knex.select(["*"]).table("fichas")
+      const result = await knex.select(["*"]).table("fichas").orderBy("id", "desc")
    
       return result
     } catch (err) {
@@ -62,22 +62,30 @@ class FichasModel {
 
   async getStatusSummary() {
     try {
-      const aguardandoRetirada = await this.countByStatus('aguardando_retirada')
-      const emProducao = await this.countByStatus('em_producao')
-      const concluido = await this.countByStatus('concluido')
+      const [result] = await knex.raw(`
+        SELECT 
+          SUM(CASE WHEN status = 'aguardando_retirada' THEN 1 ELSE 0 END) as aguardando_retirada,
+          SUM(CASE WHEN status = 'em_producao' THEN 1 ELSE 0 END) as em_producao,
+          SUM(CASE WHEN status = 'concluido' THEN 1 ELSE 0 END) as concluido,
+          SUM(CASE WHEN status = 'recebido_parcialmente' THEN 1 ELSE 0 END) as recebido_parcialmente
+        FROM fichas
+      `);
 
+      const summary = (result && result[0]) || {};
       return {
-        aguardando_retirada: aguardandoRetirada,
-        em_producao: emProducao,
-        concluido: concluido
-      }
+        aguardando_retirada: Number(summary.aguardando_retirada) || 0,
+        em_producao: Number(summary.em_producao) || 0,
+        concluido: Number(summary.concluido) || 0,
+        recebido_parcialmente: Number(summary.recebido_parcialmente) || 0
+      };
     } catch (err) {
-      console.log(err)
+      console.log(err);
       return {
         aguardando_retirada: 0,
         em_producao: 0,
-        concluido: 0
-      }
+        concluido: 0,
+        recebido_parcialmente: 0
+      };
     }
   }
 

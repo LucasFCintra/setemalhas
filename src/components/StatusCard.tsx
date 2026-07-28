@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle 
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle
 } from "@/components/ui/card";
 import { useState, useEffect } from "react";
 
@@ -23,15 +23,15 @@ interface StatusCardProps {
 // Componente de contador animado
 function AnimatedCounter({ endValue, duration = 1500 }: { endValue: number; duration?: number }) {
   const [count, setCount] = useState(0);
-  
+
   useEffect(() => {
     let startTime: number;
     let animationFrame: number;
-    
+
     const updateCount = (timestamp: number) => {
       if (!startTime) startTime = timestamp;
       const progress = timestamp - startTime;
-      
+
       if (progress < duration) {
         const newCount = Math.floor((progress / duration) * endValue);
         setCount(newCount);
@@ -40,14 +40,14 @@ function AnimatedCounter({ endValue, duration = 1500 }: { endValue: number; dura
         setCount(endValue);
       }
     };
-    
+
     animationFrame = requestAnimationFrame(updateCount);
-    
+
     return () => {
       cancelAnimationFrame(animationFrame);
     };
   }, [endValue, duration]);
-  
+
   return <span className="text-2xl font-bold text-foreground">{count}</span>;
 }
 

@@ -1,7 +1,6 @@
-import axios from 'axios';
-import { toast } from "@/components/ui/sonner";
+import { getApiUrl } from '@/config/api';
 
-const API_URL = 'http://192.168.100.129:8687/api';
+const API_URL = getApiUrl();
 
 export interface ItemEstoque {
   id?: number;

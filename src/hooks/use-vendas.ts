@@ -3,7 +3,9 @@ import axios from "axios";
 import { useSocketIO } from "./useSocketIO";
 import { toast } from "@/components/ui/sonner";
 
-const API_URL = 'http://192.168.100.129:8687';
+import { getApiUrl } from '@/config/api';
+
+const API_URL = getApiUrl();
 
 export interface Venda {
   idVenda?: number;
@@ -29,7 +31,7 @@ export function useVendas() {
   const fetchVendas = async () => {
     setIsLoading(true);
     try {
-      const response = await axios.get(`${API_URL}/api/vendas`);
+      const response = await axios.get(`${API_URL}/vendas`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
       setVendas(data);
       setError(null);
@@ -88,7 +90,7 @@ export function useVendas() {
   const adicionarVenda = async (venda: Venda) => {
     setIsLoading(true);
     try {
-      const response = await axios.post(`${API_URL}/api/vendas`, venda);
+      const response = await axios.post(`${API_URL}/vendas`, venda);
       setError(null);
       return response.data;
     } catch (err) {
@@ -103,7 +105,7 @@ export function useVendas() {
   const atualizarVenda = async (idVenda: number, venda: Partial<Venda>) => {
     setIsLoading(true);
     try {
-      const response = await axios.put(`${API_URL}/api/vendas`, { ...venda, idVenda });
+      const response = await axios.put(`${API_URL}/vendas`, { ...venda, idVenda });
       setError(null);
       return response.data;
     } catch (err) {
@@ -118,7 +120,7 @@ export function useVendas() {
   const excluirVenda = async (idVenda: number) => {
     setIsLoading(true);
     try {
-      const response = await axios.delete(`${API_URL}/api/vendas/${idVenda}`);
+      const response = await axios.delete(`${API_URL}/vendas/${idVenda}`);
       setError(null);
       return response.data;
     } catch (err) {

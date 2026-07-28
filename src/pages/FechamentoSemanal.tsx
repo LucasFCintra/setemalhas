@@ -275,7 +275,7 @@ export default function FechamentoSemanal() {
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
         doc.setFontSize(8);
-        doc.text('Fire Blue - Sistema de Gestão', 105, 285, { align: 'center' });
+        doc.text('Sete Malhas - Gestão & Produção', 105, 285, { align: 'center' });
         doc.text(`Página ${i} de ${pageCount}`, 195, 285, { align: 'right' });
         doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR')}`, 14, 285);
       }
@@ -301,101 +301,107 @@ export default function FechamentoSemanal() {
     relatorio.fechamentos.every(fechamento => fechamento.status === 'pago' && fechamento.dataPagamento);
 
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-center border-b border-border pb-4">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header com Ações Rápidas - Padronizado com Fichas / Dashboard */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Fechamento Semanal</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gerencie os fechamentos semanais com as bancas
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Fechamento Semanal</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              {relatorio ? `${relatorio.totalPecas.toLocaleString('pt-BR')} Peças` : 'Semana Ativa'}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Gestão de pagamentos, acertos semanais e histórico de produções das bancas
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           {activeTab === 'atual' && (
-            <ActionButton 
+            <Button
               size="sm"
-              startIcon={<RefreshCw className="h-4 w-4" />}
               onClick={handleGerarFechamento}
-              isLoading={isLoading}
-              className="bg-primary hover:bg-primary/90"
+              disabled={isLoading}
+              className="h-9 px-4 text-xs font-semibold bg-[#003D9B] hover:bg-[#002D73] text-white flex items-center gap-1.5 shadow-sm transition-all hover:shadow-md"
             >
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               Gerar Fechamento
-            </ActionButton>
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Cards de navegação */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-700">
+      {/* KPI Cards Interativos de Navegação (Pattern Dashboard/Fichas) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Card 1: Fechamento Atual */}
         <Card 
-          className={`border-blue-200 bg-blue-50 hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer dark:border-blue-800 dark:bg-blue-950 dark:hover:shadow-lg dark:hover:shadow-black/20 ${activeTab === "atual" ? "ring-2 ring-blue-400 dark:ring-blue-500" : "shadow-sm"}`}
+          className={`border-l-4 border-l-[#003D9B] bg-card hover:shadow-md transition-all cursor-pointer ${activeTab === "atual" ? "ring-2 ring-[#003D9B]" : ""}`}
           onClick={() => setActiveTab('atual')}
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Fechamento Atual</CardTitle>
-            <ClipboardCheck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
-              {relatorio ? formatarMoeda(relatorio.valorTotal) : 'R$ 0,00'}
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Fechamento Atual</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {relatorio ? formatarMoeda(relatorio.valorTotal) : 'R$ 0,00'}
+                </h3>
+              </div>
+              <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-lg text-[#003D9B] dark:text-blue-400">
+                <ClipboardCheck className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-blue-600 dark:text-blue-400">
-                {relatorio ? `${relatorio.totalPecas} peças entregues` : 'Nenhum fechamento gerado'}
-              </p>
-              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium flex items-center">
+            <div className="flex justify-between items-center text-xs font-medium text-blue-600 dark:text-blue-400">
+              <span>{relatorio ? `${relatorio.totalPecas.toLocaleString('pt-BR')} peças entregues` : 'Nenhum fechamento gerado'}</span>
+              <span className="flex items-center">
                 {activeTab === "atual" ? "Visualizando" : "Ver fechamento"} <ArrowRight className="ml-1 h-3 w-3" />
               </span>
             </div>
           </CardContent>
         </Card>
-        
+
+        {/* Card 2: Histórico de Fechamentos */}
         <Card 
-          className={`border-purple-200 bg-purple-50 hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer dark:border-purple-800 dark:bg-purple-950 dark:hover:shadow-lg dark:hover:shadow-black/20 ${activeTab === "historico" ? "ring-2 ring-purple-400 dark:ring-purple-500" : "shadow-sm"}`}
+          className={`border-l-4 border-l-[#722ED1] bg-card hover:shadow-md transition-all cursor-pointer ${activeTab === "historico" ? "ring-2 ring-[#722ED1]" : ""}`}
           onClick={() => setActiveTab('historico')}
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Histórico de Fechamentos</CardTitle>
-            <History className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
-              {historicoFechamentos.length}
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Histórico de Fechamentos</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {historicoFechamentos.length} <span className="text-xs font-normal text-muted-foreground">registros</span>
+                </h3>
+              </div>
+              <div className="p-2 bg-purple-100 dark:bg-purple-950/60 rounded-lg text-purple-600 dark:text-purple-400">
+                <History className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-purple-600 dark:text-purple-400">
-                Fechamentos anteriores
-              </p>
-              <span className="text-xs text-purple-600 dark:text-purple-400 font-medium flex items-center">
+            <div className="flex justify-between items-center text-xs font-medium text-purple-600 dark:text-purple-400">
+              <span>Fechamentos anteriores salvos</span>
+              <span className="flex items-center">
                 {activeTab === "historico" ? "Visualizando" : "Ver histórico"} <ArrowRight className="ml-1 h-3 w-3" />
               </span>
             </div>
           </CardContent>
         </Card>
       </div>
-      
-      <div className="text-center text-xs text-muted-foreground -mt-2 mb-4 animate-in fade-in">
-        Clique nos cards acima para alternar entre o fechamento atual e o histórico
-      </div>
 
       {/* Conteúdo da aba ativa */}
       {activeTab === 'atual' ? (
         <div className="space-y-6">
-          {/* Período de fechamento */}
-          <Card className="border border-border hover:shadow-md transition-all animate-in fade-in duration-1000 dark:shadow-lg dark:shadow-black/20 dark:hover:shadow-xl dark:hover:shadow-black/30">
-            <CardHeader className="bg-muted/30 border-b border-border dark:bg-muted/20">
-              <CardTitle className="text-foreground">Período de Fechamento</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Selecione o período para gerar o fechamento
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="flex justify-end">
-                <DateRangePicker
-                  date={dateRange}
-                  onChange={setDateRange}
-                />
+          {/* Período de fechamento em linha - idêntico ao print de referência */}
+          <Card className="border border-border p-4 rounded-xl shadow-xs">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">Período de Fechamento</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Selecione o período para gerar o fechamento
+                </p>
               </div>
-            </CardContent>
+              <DateRangePicker
+                date={dateRange}
+                onChange={setDateRange}
+              />
+            </div>
           </Card>
 
           {/* Relatório de fechamento atual */}

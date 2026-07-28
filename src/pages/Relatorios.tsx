@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { BRAND_CONFIG } from "@/config/brand";
 import { 
   Download, BarChart3, TrendingUp,
   PackageSearch, LineChart, ShoppingCart, Scissors, AlertTriangle,
@@ -302,7 +303,7 @@ export default function Relatorios() {
       { 'Métrica': '', 'Valor': '' },
       { 'Métrica': 'Período do Relatório', 'Valor': `${dataInicio} a ${dataFim}` },
       { 'Métrica': 'Data de Geração', 'Valor': format(new Date(), 'dd/MM/yyyy às HH:mm', { locale: ptBR }) },
-      { 'Métrica': 'Gerado por', 'Valor': 'Sistema SGE FireBlue' }
+      { 'Métrica': 'Gerado por', 'Valor': BRAND_CONFIG.reports.generatedBy }
     ];
     
     const worksheetResumo = XLSX.utils.json_to_sheet(resumoExecutivo);
@@ -404,9 +405,9 @@ export default function Relatorios() {
     
     // Configurar propriedades do workbook
     workbook.Props = {
-      Title: 'Relatório Completo de Produção - SGE FireBlue',
+      Title: `Relatório Completo de Produção - ${BRAND_CONFIG.systemName}`,
       Subject: 'Análise de Produção e Eficiência',
-      Author: 'SGE FireBlue',
+      Author: BRAND_CONFIG.reports.author,
       CreatedDate: new Date(),
       Keywords: 'produção, eficiência, relatório, peças cortadas, peças recebidas, peças perdidas',
       Category: 'Relatório de Produção'
@@ -793,7 +794,7 @@ export default function Relatorios() {
       { 'Métrica': '', 'Valor': '' },
       { 'Métrica': 'Período do Relatório', 'Valor': `${dataInicio} a ${dataFim}` },
       { 'Métrica': 'Data de Geração', 'Valor': format(new Date(), 'dd/MM/yyyy às HH:mm', { locale: ptBR }) },
-      { 'Métrica': 'Gerado por', 'Valor': 'Sistema SGE FireBlue' }
+      { 'Métrica': 'Gerado por', 'Valor': BRAND_CONFIG.reports.generatedBy }
     ];
     
     const worksheetResumo = XLSX.utils.json_to_sheet(resumo);
@@ -802,9 +803,9 @@ export default function Relatorios() {
     
     // Configurar propriedades do workbook
     workbook.Props = {
-      Title: `Relatório de ${sheetName} - SGE FireBlue`,
+      Title: `Relatório de ${sheetName} - ${BRAND_CONFIG.systemName}`,
       Subject: `Análise de ${sheetName}`,
-      Author: 'SGE FireBlue',
+      Author: BRAND_CONFIG.reports.author,
       CreatedDate: new Date(),
       Keywords: `${sheetName.toLowerCase()}, produção, relatório`,
       Category: 'Relatório Específico'
@@ -962,17 +963,22 @@ export default function Relatorios() {
   }, [dateRange]);
 
   return (
-    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-      {/* Header */}
-      <div className="flex justify-between items-center border-b border-border pb-4">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Header com Ações Rápidas - Padronizado com Fichas / Dashboard */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Relatórios</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Análise e exportação de dados de produção e estoque - Dados da semana atual
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Relatórios Gerenciais</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              Análise Semanal
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Análise consolidada de produção, cortes, recebimentos e eficiência das facções
           </p>
         </div>
         
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <div className="flex items-center gap-2">
             <DateRangePicker
               date={dateRange}
@@ -982,19 +988,19 @@ export default function Relatorios() {
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Exportar Relatório
+              <Button variant="outline" size="sm" className="h-9 px-3 text-xs font-medium border-border hover:bg-accent flex items-center gap-1.5 shadow-xs">
+                <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                Exportar
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExportReport("pdf")}>
-                <FileText className="w-4 h-4 mr-2" />
-                Exportar PDF
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onClick={() => handleExportReport("excel")} className="text-xs cursor-pointer">
+                <FileSpreadsheet className="w-3.5 h-3.5 mr-2 text-emerald-600" />
+                Planilha Excel
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExportReport("excel")}>
-                <FileSpreadsheet className="w-4 h-4 mr-2" />
-                Exportar Excel
+              <DropdownMenuItem onClick={() => handleExportReport("pdf")} className="text-xs cursor-pointer">
+                <FileText className="w-3.5 h-3.5 mr-2 text-rose-600" />
+                Relatório PDF
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1003,68 +1009,88 @@ export default function Relatorios() {
 
       {/* Aviso quando período está incompleto */}
       {(!dateRange?.from || !dateRange?.to) && (
-        <div className="flex items-center justify-center p-4 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-950/50 dark:border-blue-800/50">
-          <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400 mr-2" />
-          <span className="text-sm text-blue-700 dark:text-blue-300">
-            Selecione o período completo para filtrar os dados
+        <div className="flex items-center justify-center p-4 bg-amber-50 border border-amber-200 rounded-lg dark:bg-amber-950/40 dark:border-amber-800/40">
+          <Calendar className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2" />
+          <span className="text-sm text-amber-700 dark:text-amber-300 font-medium">
+            Selecione um período com datas de início e fim para calcular os totais consolidados
           </span>
         </div>
       )}
 
-      {/* Cards de estatísticas */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 animate-in fade-in duration-700">
-        <Card className="border-blue-200 bg-blue-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-blue-800 dark:bg-blue-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Peças Cortadas</CardTitle>
-            <Scissors className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
-              {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : stats.totalPecasCortadas.toLocaleString()}
+      {/* KPI Cards Padronizados com Dashboard / Fichas / Matéria-Prima / Produtos */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Peças Cortadas */}
+        <Card className="border-l-4 border-l-[#003D9B] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#003D9B] dark:text-blue-400 uppercase tracking-wider">Peças Cortadas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : `${stats.totalPecasCortadas.toLocaleString('pt-BR')} un.`}
+                </h3>
+              </div>
+              <div className="p-2 bg-blue-100 dark:bg-blue-950/60 rounded-lg text-[#003D9B] dark:text-blue-400">
+                <Scissors className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">Total no período</p>
+            <p className="text-xs text-muted-foreground">Total cortado no período</p>
             {!isLoading && renderTrend(stats.tendenciaCortadas)}
           </CardContent>
         </Card>
-        
-        <Card className="border-red-200 bg-red-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-red-800 dark:bg-red-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Peças Perdidas</CardTitle>
-            <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-700 dark:text-red-300">
-              {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : stats.totalPecasPerdidas.toLocaleString()}
+
+        {/* Card 2: Peças Perdidas */}
+        <Card className="border-l-4 border-l-[#E63946] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#E63946] dark:text-rose-400 uppercase tracking-wider">Peças Perdidas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : `${stats.totalPecasPerdidas.toLocaleString('pt-BR')} un.`}
+                </h3>
+              </div>
+              <div className="p-2 bg-rose-100 dark:bg-rose-950/60 rounded-lg text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-red-600 dark:text-red-400">Total no período</p>
+            <p className="text-xs text-muted-foreground">Perdas acumuladas no período</p>
             {!isLoading && renderTrend(stats.tendenciaPerdidas, false)}
           </CardContent>
         </Card>
-        
-        <Card className="border-green-200 bg-green-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-green-800 dark:bg-green-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Peças Recebidas</CardTitle>
-            <Package className="h-5 w-5 text-green-600 dark:text-green-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
-              {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : stats.totalPecasRecebidas.toLocaleString()}
+
+        {/* Card 3: Peças Recebidas */}
+        <Card className="border-l-4 border-l-[#389E0D] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#389E0D] dark:text-emerald-400 uppercase tracking-wider">Peças Recebidas</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : `${stats.totalPecasRecebidas.toLocaleString('pt-BR')} un.`}
+                </h3>
+              </div>
+              <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg text-emerald-600 dark:text-emerald-400">
+                <Package className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-green-600 dark:text-green-400">Total no período</p>
+            <p className="text-xs text-muted-foreground">Retorno final das bancas</p>
             {!isLoading && renderTrend(stats.tendenciaRecebidas)}
           </CardContent>
         </Card>
-        
-        <Card className="border-purple-200 bg-purple-50 hover:shadow-md transition-all hover:-translate-y-1 dark:border-purple-800 dark:bg-purple-950 dark:hover:shadow-lg dark:hover:shadow-black/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Taxa de Eficiência</CardTitle>
-            <CheckCircle className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
-              {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : `${stats.taxaEficiencia}%`}
+
+        {/* Card 4: Taxa de Eficiência */}
+        <Card className="border-l-4 border-l-[#722ED1] bg-card hover:shadow-md transition-all">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="text-[11px] font-semibold text-[#722ED1] dark:text-purple-400 uppercase tracking-wider">Taxa de Eficiência</p>
+                <h3 className="text-2xl font-bold text-foreground mt-1">
+                  {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : `${stats.taxaEficiencia}%`}
+                </h3>
+              </div>
+              <div className="p-2 bg-purple-100 dark:bg-purple-950/60 rounded-lg text-purple-600 dark:text-purple-400">
+                <CheckCircle className="h-5 w-5" />
+              </div>
             </div>
-            <p className="text-xs text-purple-600 dark:text-purple-400">Eficiência geral</p>
+            <p className="text-xs text-muted-foreground">Eficiência de produção</p>
             {!isLoading && renderTrend(stats.tendenciaEficiencia)}
           </CardContent>
         </Card>

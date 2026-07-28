@@ -4,15 +4,24 @@ import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthentication } from "@/hooks/useAuthentication";
 
+export interface UserProfile {
+  id?: string;
+  nome?: string;
+  email?: string;
+  funcao?: string;
+  avatar_url?: string;
+  [key: string]: unknown;
+}
+
 type AuthContextType = {
   user: User | null;
   session: Session | null;
-  profile: any | null;
+  profile: UserProfile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signUp: (email: string, password: string, nome: string) => Promise<{ error: any }>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, nome: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<{ error: any }>;
+  resetPassword: (email: string) => Promise<{ error: Error | null }>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

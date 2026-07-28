@@ -130,14 +130,18 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 8687;
 const HOST = '0.0.0.0';
 
-server.listen(PORT, HOST, () => {
-  const addressInfo = server.address();
-  const localIps = getLocalIpAddresses();
-  
-  console.log(`=======================================`);
-  console.log(` SGE Fireblue Backend Iniciado`);
-  console.log(` Porta: ${addressInfo.port} | IP Bind: ${addressInfo.address}`);
-  console.log(` IPs locais disponíveis:`, JSON.stringify(localIps));
-  console.log(` Imagens servidas em: http://localhost:${addressInfo.port}/imagens/`);
-  console.log(`=======================================`);
-});
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  server.listen(PORT, HOST, () => {
+    const addressInfo = server.address();
+    const localIps = getLocalIpAddresses();
+    
+    console.log(`=======================================`);
+    console.log(` SGE Fireblue Backend Iniciado`);
+    console.log(` Porta: ${addressInfo.port || PORT} | IP Bind: ${addressInfo.address || HOST}`);
+    console.log(` IPs locais disponíveis:`, JSON.stringify(localIps));
+    console.log(` Imagens servidas em: http://localhost:${addressInfo.port || PORT}/imagens/`);
+    console.log(`=======================================`);
+  });
+}
+
+module.exports = app;

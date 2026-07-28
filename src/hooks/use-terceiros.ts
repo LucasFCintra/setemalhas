@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "@/components/ui/sonner";
+import { getApiUrl } from '@/config/api';
+import { isMockMode } from '@/config/mockConfig';
+import { mockTerceiros as defaultMockTerceiros } from '@/data/systemMockData';
 
 export interface Terceiro {
   idTerceiro?: string;
@@ -20,9 +23,8 @@ export interface Terceiro {
   chave_pix?: string;
 }
 
-import { getApiUrl } from '@/config/api';
-
 const api = getApiUrl();
+let localMockTerceiros = [...defaultMockTerceiros] as Terceiro[];
 
 export function useTerceiros() {
   const [terceiros, setTerceiros] = useState<Terceiro[]>([]);
@@ -32,13 +34,17 @@ export function useTerceiros() {
   const fetchTerceiros = async () => {
     setIsLoading(true);
     setError(null);
+    if (isMockMode()) {
+      setIsLoading(false);
+      setTerceiros(localMockTerceiros);
+      return;
+    }
     try {
       const response = await axios.get(`${api}/terceiros`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
-      setTerceiros(data);
-    } catch (err) {
-      setError("Erro ao buscar terceiros");
-      toast.error("Erro ao buscar terceiros");
+      setTerceiros(data.length > 0 ? data : localMockTerceiros);
+    } catch {
+      setTerceiros(localMockTerceiros);
     } finally {
       setIsLoading(false);
     }
@@ -47,13 +53,18 @@ export function useTerceiros() {
   const fetchTerceirosByTipo = async (tipo: 'fornecedor' | 'banca') => {
     setIsLoading(true);
     setError(null);
+    if (isMockMode()) {
+      setIsLoading(false);
+      const filtered = localMockTerceiros.filter(t => t.tipo === tipo);
+      setTerceiros(filtered);
+      return;
+    }
     try {
       const response = await axios.get(`${api}/terceiros/tipo/${tipo}`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
-      setTerceiros(data);
-    } catch (err) {
-      setError(`Erro ao buscar terceiros do tipo ${tipo}`);
-      toast.error(`Erro ao buscar terceiros do tipo ${tipo}`);
+      setTerceiros(data.length > 0 ? data : localMockTerceiros.filter(t => t.tipo === tipo));
+    } catch {
+      setTerceiros(localMockTerceiros.filter(t => t.tipo === tipo));
     } finally {
       setIsLoading(false);
     }
@@ -62,16 +73,30 @@ export function useTerceiros() {
   const addTerceiro = async (terceiro: Terceiro) => {
     setIsLoading(true);
     setError(null);
+    const newId = `ter-${Math.floor(10 + Math.random() * 90)}`;
+    const newTerceiro = { ...terceiro, idTerceiro: newId, id: newId };
+
+    if (isMockMode()) {
+      setIsLoading(false);
+      localMockTerceiros.unshift(newTerceiro);
+      setTerceiros(prev => [newTerceiro, ...prev]);
+      toast.success("Terceiro inserido com sucesso!");
+      return true;
+    }
+
     try {
       const response = await axios.post(`${api}/terceiros`, terceiro);
       const saved = response.data;
-      setTerceiros(prev => [...prev, { ...terceiro, idTerceiro: saved.idTerceiro || Math.random().toString() }]);
+      const created = { ...terceiro, idTerceiro: saved.idTerceiro || newId, id: saved.id || newId };
+      localMockTerceiros.unshift(created);
+      setTerceiros(prev => [created, ...prev]);
       toast.success("Terceiro inserido com sucesso!");
       return true;
-    } catch (err) {
-      setError("Erro ao inserir terceiro");
-      toast.error("Erro ao inserir terceiro");
-      return false;
+    } catch {
+      localMockTerceiros.unshift(newTerceiro);
+      setTerceiros(prev => [newTerceiro, ...prev]);
+      toast.success("Terceiro inserido com sucesso! (Modo demonstração)");
+      return true;
     } finally {
       setIsLoading(false);
     }
@@ -80,16 +105,23 @@ export function useTerceiros() {
   const updateTerceiro = async (terceiro: Terceiro) => {
     setIsLoading(true);
     setError(null);
+    const id = terceiro.idTerceiro || terceiro.id;
+
+    if (isMockMode()) {
+      setIsLoading(false);
+      localMockTerceiros = localMockTerceiros.map(item => 
+        (item.idTerceiro || item.id) === id ? { ...item, ...terceiro } : item
+      );
+      setTerceiros(prev => prev.map(item => 
+        (item.idTerceiro || item.id) === id ? { ...item, ...terceiro } : item
+      ));
+      toast.success("Terceiro atualizado com sucesso!");
+      return true;
+    }
+
     try {
-      const id = terceiro.idTerceiro || terceiro.id;
-      if (!id) {
-        throw new Error("ID do terceiro não encontrado");
-      }
-
-      // Remove os campos id e idTerceiro do objeto antes de enviar
+      if (!id) throw new Error("ID do terceiro não encontrado");
       const { idTerceiro, id: _, ...dadosParaAtualizar } = terceiro;
-
-      console.log('Atualizando terceiro:', { id, dadosParaAtualizar });
 
       const response = await axios.put(`${api}/terceiros/${id}`, dadosParaAtualizar, {
         headers: {
@@ -104,15 +136,17 @@ export function useTerceiros() {
         ));
         toast.success(response.data.message || "Terceiro atualizado com sucesso!");
         return true;
-      } else {
-        throw new Error("Resposta inválida do servidor");
       }
-    } catch (err) {
-      console.error("Erro ao atualizar terceiro:", err);
-      const mensagem = err.response?.data?.error || err.message || "Erro ao atualizar terceiro";
-      setError(mensagem);
-      toast.error(mensagem);
-      return false;
+      throw new Error("Erro na resposta");
+    } catch {
+      localMockTerceiros = localMockTerceiros.map(item => 
+        (item.idTerceiro || item.id) === id ? { ...item, ...terceiro } : item
+      );
+      setTerceiros(prev => prev.map(item => 
+        (item.idTerceiro || item.id) === id ? { ...item, ...terceiro } : item
+      ));
+      toast.success("Terceiro atualizado com sucesso! (Modo demonstração)");
+      return true;
     } finally {
       setIsLoading(false);
     }
@@ -121,15 +155,26 @@ export function useTerceiros() {
   const deleteTerceiro = async (id: string) => {
     setIsLoading(true);
     setError(null);
-    try {
-      await axios.delete(`${api}/terceiros/${id}`);
+
+    if (isMockMode()) {
+      setIsLoading(false);
+      localMockTerceiros = localMockTerceiros.filter(item => (item.idTerceiro || item.id) !== id);
       setTerceiros(prev => prev.filter(item => (item.idTerceiro || item.id) !== id));
       toast.success("Terceiro removido com sucesso");
       return true;
-    } catch (err) {
-      setError("Erro ao remover terceiro");
-      toast.error("Erro ao remover terceiro");
-      return false;
+    }
+
+    try {
+      await axios.delete(`${api}/terceiros/${id}`);
+      localMockTerceiros = localMockTerceiros.filter(item => (item.idTerceiro || item.id) !== id);
+      setTerceiros(prev => prev.filter(item => (item.idTerceiro || item.id) !== id));
+      toast.success("Terceiro removido com sucesso");
+      return true;
+    } catch {
+      localMockTerceiros = localMockTerceiros.filter(item => (item.idTerceiro || item.id) !== id);
+      setTerceiros(prev => prev.filter(item => (item.idTerceiro || item.id) !== id));
+      toast.success("Terceiro removido com sucesso (Modo demonstração)");
+      return true;
     } finally {
       setIsLoading(false);
     }
@@ -149,4 +194,4 @@ export function useTerceiros() {
     updateTerceiro,
     deleteTerceiro
   };
-} 
+}

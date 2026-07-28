@@ -159,10 +159,14 @@ export default function Sidebar({ open, setOpen }: SidebarProps) {
             <Tooltip delayDuration={50}>
               <TooltipTrigger asChild>
                 <button
-                  className="w-10 h-10 flex items-center justify-center text-sidebar-foreground/80 hover:text-sidebar-primary rounded-xl transition-colors border-0 bg-transparent"
+                  className="w-11 h-11 flex items-center justify-center hover:scale-105 transition-all border-0 bg-transparent p-1"
                   onClick={toggleSidebar}
                 >
-                  <Layers className="h-5 w-5 stroke-[2]" />
+                  <img
+                    src="/favicon.ico"
+                    alt="Sete Malhas"
+                    className="h-9 w-9 object-contain drop-shadow-xs"
+                  />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right" className="font-semibold shadow-lg text-xs bg-slate-900 text-white border-slate-800">

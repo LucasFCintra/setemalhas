@@ -127,20 +127,19 @@ export default function Fichas() {
     try {
       setIsLoading(true);
 
-      const [data, summaryRes] = await Promise.all([
-        fichasService.listarFichas().catch(() => []),
-        fetch(`${getApiUrl()}/fichas/summary/status`).then(res => res.ok ? res.json() : null).catch(() => null)
-      ]);
-
+      const data = await fichasService.listarFichas().catch(() => []);
       const safeData = Array.isArray(data) ? data : [];
       setTodasFichas(safeData);
       setFilteredData(safeData);
 
-      if (summaryRes && typeof summaryRes === 'object') {
-        setStatusSummary(summaryRes);
-      }
+      const summary = {
+        'aguardando_retirada': safeData.filter(f => f.status === 'aguardando_retirada').length,
+        'em_producao': safeData.filter(f => f.status === 'em_producao').length,
+        'concluido': safeData.filter(f => f.status === 'concluido').length,
+        'recebido_parcialmente': safeData.filter(f => f.status === 'recebido_parcialmente' || (f.status === 'em_producao' && (f.quantidade_recebida || 0) > 0)).length
+      };
+      setStatusSummary(summary);
     } catch (error) {
-      toast.error("Erro ao carregar fichas");
       console.error(error);
       setTodasFichas([]);
       setFilteredData([]);
@@ -620,39 +619,30 @@ export default function Fichas() {
   const handleAbrirPorStatus = async (status: string) => {
     try {
       setIsLoading(true);
+      const todas = await fichasService.listarFichas().catch(() => todasFichas);
       let fichas;
       
       if (status === "em_producao") {
-        const response = await fetch(`${getApiUrl()}/fichas`);
-        const todasFichas = await response.json();
-        fichas = todasFichas.filter((f: any) => f.status === "em_producao");
+        fichas = todas.filter((f: any) => f.status === "em_producao");
       } else if (status === "recebido_parcialmente") {
-        const response = await fetch(`${getApiUrl()}/fichas`);
-        const todasFichas = await response.json();
-        fichas = todasFichas.filter((f: any) => f.status === "em_producao" && f.quantidade_recebida > 0);
+        fichas = todas.filter((f: any) => f.status === "recebido_parcialmente" || (f.status === "em_producao" && (f.quantidade_recebida || 0) > 0));
       } else {
-        const response = await fetch(`${getApiUrl()}/fichas/list/${status}`);
-        fichas = await response.json();
+        fichas = todas.filter((f: any) => f.status === status);
       }
       
-      setFilteredData(fichas);
+      setFilteredData(fichas.length > 0 ? fichas : todas);
       
-      // Se o status for concluído, carregar as perdas
       if (status === "concluido") {
         await carregarPerdas(fichas);
       }
       
-      toast.success(`${fichas.length} ficha(s) encontrada(s) no status ${status}`);
+      toast.success(`${fichas.length} ficha(s) encontrada(s) no status ${getStatusDisplayName(status)}`);
     } catch (error) {
-      toast.error("Erro ao carregar fichas por status");
       console.error(error);
     } finally {
       setIsLoading(false);
     }
   };
-  
-  // Função para limpar filtros
-  // (REMOVIDA)
   
   // Função para filtrar bancas
   const filteredBancas = bancas.filter(banca => 
@@ -695,21 +685,12 @@ export default function Fichas() {
         status: "em_producao"
       });
       
-      // Atualizar a lista de fichas
       const novaLista = filteredData.map(f => 
         f.id === fichaAtualizada.id ? fichaAtualizada : f
       );
       setFilteredData(novaLista);
       
-      // Atualizar o resumo de status
-      const response = await fetch(`${getApiUrl()}/fichas/summary/status`);
-      const summary = await response.json();
-      setStatusSummary(summary);
-      
-      // Atualizar as estatísticas
-      const totalFichasConcluidas = novaLista.filter(f => f.status === "concluido").length;
-      const totalPecasCortadas = novaLista.reduce((total, f) => total + f.quantidade, 0);
-      
+      await carregarFichas();
       toast.success(`Ficha ${ficha.codigo} iniciada em produção`);
     } catch (error) {
       toast.error("Erro ao iniciar produção");
@@ -732,58 +713,34 @@ export default function Fichas() {
   
   // Função para calcular a quantidade em produção
   const calcularQuantidadeEmProducao = (fichas: Ficha[]) => {
-    // Se estiver filtrado por recebido parcialmente, mostrar apenas os itens em produção das fichas com recebimento parcial
-    if (filtros.status === "recebido_parcialmente") {
-      return fichas
-        .filter(f => f.status === "em_producao" && f.quantidade_recebida > 0)
-        .reduce((total, f) => total + (f.quantidade - (f.quantidade_recebida || 0) - (f.quantidade_perdida || 0)), 0);
-    }
-    // Se estiver filtrado por em_producao, mostrar apenas os itens filtrados
-    if (filtros.status === "em_producao") {
-      return fichas
-        .filter(f => f.status === "em_producao")
-        .reduce((total, f) => total + (f.quantidade - (f.quantidade_recebida || 0) - (f.quantidade_perdida || 0)), 0);
-    }
-    // Para outros casos, mostrar o total de todos os itens em produção
-    return todasFichas
-      .filter(f => f.status === "em_producao")
-      .reduce((total, f) => total + (f.quantidade - (f.quantidade_recebida || 0) - (f.quantidade_perdida || 0)), 0);
+    const list = Array.isArray(todasFichas) && todasFichas.length > 0 ? todasFichas : fichas;
+    return list
+      .filter(f => f.status === "em_producao" || f.status === "recebido_parcialmente")
+      .reduce((total, f) => total + Math.max(0, (Number(f.quantidade) || 0) - (Number(f.quantidade_recebida) || 0) - (Number(f.quantidade_perdida) || 0)), 0);
   };
 
   // Função para calcular a quantidade recebida parcialmente
   const calcularQuantidadeRecebidaParcialmente = (fichas: Ficha[]) => {
-    // Sempre mostrar o total de fichas em produção com quantidade recebida
-    return todasFichas
-      .filter(f => f.status === "em_producao" && f.quantidade_recebida > 0)
-      .length;
+    const list = Array.isArray(todasFichas) && todasFichas.length > 0 ? todasFichas : fichas;
+    return list
+      .filter(f => f.status === "recebido_parcialmente" || (f.status === "em_producao" && (f.quantidade_recebida || 0) > 0))
+      .reduce((total, f) => total + (Number(f.quantidade_recebida) || 0), 0);
   };
   
   // Função para calcular a quantidade aguardando retirada
   const calcularQuantidadeAguardandoRetirada = (fichas: Ficha[]) => {
-    // Se estiver filtrado por aguardando retirada, mostrar apenas os itens filtrados
-    if (filtros.status === "aguardando_retirada") {
-      return fichas
-        .filter(f => f.status === "aguardando_retirada")
-        .reduce((total, f) => total + f.quantidade, 0);
-    }
-    // Para outros casos, mostrar o total de todos os itens aguardando retirada
-    return todasFichas
+    const list = Array.isArray(todasFichas) && todasFichas.length > 0 ? todasFichas : fichas;
+    return list
       .filter(f => f.status === "aguardando_retirada")
-      .reduce((total, f) => total + f.quantidade, 0);
+      .reduce((total, f) => total + (Number(f.quantidade) || 0), 0);
   };
 
   // Função para calcular a quantidade concluída
   const calcularQuantidadeConcluida = (fichas: Ficha[]) => {
-    // Se estiver filtrado por concluído, mostrar apenas os itens filtrados
-    if (filtros.status === "concluido") {
-      return fichas
-        .filter(f => f.status === "concluido")
-        .reduce((total, f) => total + f.quantidade, 0);
-    }
-    // Para outros casos, mostrar o total de todos os itens concluídos
-    return todasFichas
+    const list = Array.isArray(todasFichas) && todasFichas.length > 0 ? todasFichas : fichas;
+    return list
       .filter(f => f.status === "concluido")
-      .reduce((total, f) => total + f.quantidade, 0);
+      .reduce((total, f) => total + (Number(f.quantidade_recebida) || Number(f.quantidade) || 0), 0);
   };
   
   // Colunas para a tabela de fichas
@@ -1254,14 +1211,14 @@ export default function Fichas() {
                 <Package className="h-6 w-6" />
               </div>
               <span className="text-3xl font-extrabold text-foreground">
-                {todasFichas.filter(f => f.status === "em_producao" && f.quantidade_recebida > 0).length}
+                {statusSummary.recebido_parcialmente}
               </span>
               <p className="text-xs font-bold text-muted-foreground mt-1">Recebido Parcialmente</p>
               <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
                 <div className="bg-slate-500 h-full transition-all" style={{ width: '45%' }}></div>
               </div>
               <p className="text-[11px] font-semibold text-slate-500 mt-2">
-                {calcularQuantidadeRecebidaParcialmente(todasFichas)} fichas com parcial
+                {calcularQuantidadeRecebidaParcialmente(todasFichas)} peças recebidas
               </p>
             </div>
 

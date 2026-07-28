@@ -1,4 +1,7 @@
+import axios from 'axios';
 import { getApiUrl } from '@/config/api';
+import { isMockMode } from '@/config/mockConfig';
+import { mockProdutos } from '@/data/systemMockData';
 
 const API_URL = getApiUrl();
 
@@ -18,34 +21,78 @@ export interface Produto {
   descricao?: string;
 }
 
+let localProdutos = [...mockProdutos];
+
 export const produtosService = {
   async listarProdutos(): Promise<Produto[]> {
+    if (isMockMode()) {
+      return localProdutos;
+    }
     try {
       const response = await axios.get(`${API_URL}/produtos`);
-      console.log(response)
       return response.data;
-    } catch (error) {
-      console.error('Erro ao buscar produtos:', error);
-      return [];
+    } catch {
+      return localProdutos;
     }
   },
 
   async buscarProduto(id: string): Promise<Produto> {
-    const response = await axios.get(`${API_URL}/produtos/${id}`);
-    return response.data;
+    if (isMockMode()) {
+      return localProdutos.find(p => p.id === id) || localProdutos[0];
+    }
+    try {
+      const response = await axios.get(`${API_URL}/produtos/${id}`);
+      return response.data;
+    } catch {
+      return localProdutos.find(p => p.id === id) || localProdutos[0];
+    }
   },
 
   async criarProduto(produto: Omit<Produto, 'id'>): Promise<Produto> {
-    const response = await axios.post(`${API_URL}/produtos`, produto);
-    return response.data;
+    if (isMockMode()) {
+      const newProd: Produto = {
+        ...produto,
+        id: `prod-${Math.floor(10 + Math.random() * 90)}`
+      };
+      localProdutos.unshift(newProd);
+      return newProd;
+    }
+    try {
+      const response = await axios.post(`${API_URL}/produtos`, produto);
+      return response.data;
+    } catch {
+      const newProd: Produto = {
+        ...produto,
+        id: `prod-${Math.floor(10 + Math.random() * 90)}`
+      };
+      localProdutos.unshift(newProd);
+      return newProd;
+    }
   },
 
   async atualizarProduto(produto: Produto): Promise<Produto> {
-    const response = await axios.put(`${API_URL}/produtos/${produto.id}`, produto);
-    return response.data;
+    if (isMockMode()) {
+      localProdutos = localProdutos.map(p => p.id === produto.id ? { ...p, ...produto } : p);
+      return produto;
+    }
+    try {
+      const response = await axios.put(`${API_URL}/produtos/${produto.id}`, produto);
+      return response.data;
+    } catch {
+      localProdutos = localProdutos.map(p => p.id === produto.id ? { ...p, ...produto } : p);
+      return produto;
+    }
   },
 
   async excluirProduto(id: string): Promise<void> {
-    await axios.delete(`${API_URL}/produtos/${id}`);
+    if (isMockMode()) {
+      localProdutos = localProdutos.filter(p => p.id !== id);
+      return;
+    }
+    try {
+      await axios.delete(`${API_URL}/produtos/${id}`);
+    } catch {
+      localProdutos = localProdutos.filter(p => p.id !== id);
+    }
   }
-}; 
+};

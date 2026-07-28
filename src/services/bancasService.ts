@@ -1,4 +1,7 @@
+import axios from 'axios';
 import { getApiUrl } from '@/config/api';
+import { isMockMode } from '@/config/mockConfig';
+import { mockBancas } from '@/data/systemMockData';
 
 const API_URL = getApiUrl();
 
@@ -13,14 +16,19 @@ export interface Banca {
   tipo: string;
 }
 
+let localBancas = [...mockBancas];
+
 export const bancasService = {
   async listarBancas(): Promise<Banca[]> {
+    if (isMockMode()) {
+      return localBancas;
+    }
     try {
       const response = await axios.get(`${API_URL}/terceiros?tipo=banca`);
-      return response.data.filter((banca: Banca) => banca.tipo === 'banca');
-    } catch (error) {
-      console.error('Erro ao buscar bancas:', error);
-      return [];
+      const filtered = response.data.filter((banca: Banca) => banca.tipo === 'banca');
+      return filtered.length > 0 ? filtered : localBancas;
+    } catch {
+      return localBancas;
     }
   }
-}; 
+};

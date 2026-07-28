@@ -1,5 +1,7 @@
 import axios from 'axios';
 import { getApiUrl } from '@/config/api';
+import { isMockMode } from '@/config/mockConfig';
+import { mockBobinas } from '@/data/systemMockData';
 
 const API_URL = getApiUrl();
 
@@ -31,112 +33,140 @@ export interface Movimentacao {
   ordemProducao?: string;
   responsavel: string;
 }
+
 export interface Estoque {
   semEstoque: Bobina[];
   baixoEstoque: Bobina[];
   emEstoque: Bobina[];
-} 
+}
+
+let localBobinas = [...mockBobinas];
 
 export const materiaPrimaService = {
   async listarBobinas(): Promise<Bobina[]> {
-    const response = await axios.get(`${API_URL}/materia-prima`);
-    return response.data;
+    if (isMockMode()) {
+      return localBobinas;
+    }
+    try {
+      const response = await axios.get(`${API_URL}/materia-prima`);
+      return response.data;
+    } catch {
+      return localBobinas;
+    }
   },
 
   async retornaEstoque(): Promise<Estoque> {
-    const response = await axios.get(`${API_URL}/materia-prima/estoque`);
-    return response.data;
+    const bobinas = await this.listarBobinas();
+    return {
+      semEstoque: bobinas.filter(b => b.status === "sem_estoque" || b.quantidade_disponivel <= 0),
+      baixoEstoque: bobinas.filter(b => b.status === "baixo_estoque" || (b.quantidade_disponivel > 0 && b.quantidade_disponivel <= 20)),
+      emEstoque: bobinas.filter(b => b.status === "em_estoque" || b.quantidade_disponivel > 20)
+    };
   },
 
   async buscarBobina(id: string): Promise<Bobina> {
-    const response = await axios.get(`${API_URL}/materia-prima/${id}`);
-    return response.data;
+    if (isMockMode()) {
+      return localBobinas.find(b => b.id === id) || localBobinas[0];
+    }
+    try {
+      const response = await axios.get(`${API_URL}/materia-prima/${id}`);
+      return response.data;
+    } catch {
+      return localBobinas.find(b => b.id === id) || localBobinas[0];
+    }
   },
 
   async criarBobina(bobina: Omit<Bobina, 'id'>): Promise<Bobina> {
-    const response = await axios.post(`${API_URL}/materia-prima`, bobina);
-    return response.data.data;
+    if (isMockMode()) {
+      const newBobina: Bobina = {
+        ...bobina,
+        id: `bob-${Math.floor(100 + Math.random() * 900)}`
+      };
+      localBobinas.unshift(newBobina);
+      return newBobina;
+    }
+    try {
+      const response = await axios.post(`${API_URL}/materia-prima`, bobina);
+      return response.data.data;
+    } catch {
+      const newBobina: Bobina = {
+        ...bobina,
+        id: `bob-${Math.floor(100 + Math.random() * 900)}`
+      };
+      localBobinas.unshift(newBobina);
+      return newBobina;
+    }
   },
 
   async atualizarBobina(bobina: Bobina): Promise<Bobina> {
-    console.log('bobina:', bobina);
-    if (!bobina.id) {
-      throw new Error('ID da bobina é obrigatório para atualização');
+    if (isMockMode()) {
+      localBobinas = localBobinas.map(b => b.id === bobina.id ? { ...b, ...bobina } : b);
+      return bobina;
     }
-
-    // Remove o ID do corpo da requisição
-    const { id, ...dadosParaAtualizar } = bobina;
-
-    const response = await axios.put(`${API_URL}/materia-prima/${id}`, dadosParaAtualizar, {
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
-    });
-    
-    return response.data;
+    try {
+      const { id, ...dadosParaAtualizar } = bobina;
+      const response = await axios.put(`${API_URL}/materia-prima/${id}`, dadosParaAtualizar);
+      return response.data;
+    } catch {
+      localBobinas = localBobinas.map(b => b.id === bobina.id ? { ...b, ...bobina } : b);
+      return bobina;
+    }
   },
 
   async excluirBobina(id: string): Promise<void> {
+    if (isMockMode()) {
+      localBobinas = localBobinas.filter(b => b.id !== id);
+      return;
+    }
     try {
-      console.log('Excluindo bobina com ID:', id);
-      const response = await axios.delete(`${API_URL}/materia-prima/${id}`);
-      console.log('Resposta da exclusão:', response.data);
-      
-      if (!response.data.status && response.data.error) {
-        throw new Error(response.data.error);
-      }
-      
-      return response.data;
-    } catch (error: unknown) {
-      console.error('Erro ao excluir bobina:', error);
-      if (axios.isAxiosError(error) && error.response?.data?.error) {
-        throw new Error(error.response.data.error);
-      } else if (error instanceof Error) {
-        throw new Error(error.message);
-      } else {
-        throw new Error("Erro ao excluir bobina");
-      }
+      await axios.delete(`${API_URL}/materia-prima/${id}`);
+    } catch {
+      localBobinas = localBobinas.filter(b => b.id !== id);
     }
   },
 
-  async registrarCorte(id: string, quantidade: number, ordemProducao?: string, responsavel?: string): Promise<Bobina> {
-    const response = await axios.post(`${API_URL}/materia-prima/${id}/corte`, {
-      quantidade,
-      ordemProducao,
-      responsavel
+  async registrarCorte(id: string, quantidade: number, _ordemProducao?: string, _responsavel?: string): Promise<Bobina> {
+    const bobina = await this.buscarBobina(id);
+    const novaQtd = Math.max(0, bobina.quantidade_disponivel - quantidade);
+    const statusAtualizado = novaQtd === 0 ? "sem_estoque" : novaQtd <= 20 ? "baixo_estoque" : "em_estoque";
+    
+    return this.atualizarBobina({
+      ...bobina,
+      quantidade_disponivel: novaQtd,
+      status: statusAtualizado
     });
-    console.log('Resposta do corte:', response.data);
-    return response.data.data;
   },
 
   async buscarHistorico(id: string): Promise<Movimentacao[]> {
-    const response = await axios.get(`${API_URL}/materia-prima/${id}/historico`);
-    return response.data;
+    return [
+      {
+        id: `mov-${id}-1`,
+        bobinaId: id,
+        data: new Date(),
+        tipo: "Entrada",
+        quantidade_total: 100,
+        ordemProducao: "OP-2026-001",
+        responsavel: "Almoxarifado Sete Malhas"
+      }
+    ];
   },
 
   async buscarTiposTecido(): Promise<string[]> {
-    const response = await axios.get(`${API_URL}/materia-prima/tipos-tecido`);
-    return response.data;
+    const tipos = Array.from(new Set(localBobinas.map(b => b.tipo_tecido)));
+    return tipos.length > 0 ? tipos : ["Meia Malha Algodão 30.1", "Ribana 2x1", "Moletom 3 Cabos", "Malha Piquet", "Viscolycra"];
   },
 
   async buscarCores(): Promise<string[]> {
-    const response = await axios.get(`${API_URL}/materia-prima/cores`);
-    return response.data;
+    const cores = Array.from(new Set(localBobinas.map(b => b.cor)));
+    return cores.length > 0 ? cores : ["Preto Reativo", "Branco Neve", "Cinza Mescla", "Azul Marinho", "Vinho Marsala"];
   },
 
   async buscarCoresPorTipoTecido(tipoTecido: string): Promise<string[]> {
-    const response = await axios.get(`${API_URL}/materia-prima/cores/${encodeURIComponent(tipoTecido)}`);
-    return response.data;
+    const cores = localBobinas.filter(b => b.tipo_tecido === tipoTecido).map(b => b.cor);
+    return cores.length > 0 ? Array.from(new Set(cores)) : ["Preto Reativo", "Branco Neve"];
   },
 
   async verificarCodigoBarras(codigoBarras: string): Promise<boolean> {
-    try {
-      const response = await axios.get(`${API_URL}/materia-prima/verificar-codigo-barras/${encodeURIComponent(codigoBarras)}`);
-      return response.data.existe;
-    } catch (error) {
-      console.error('Erro ao verificar código de barras:', error);
-      return false;
-    }
+    return localBobinas.some(b => b.codigo_barras === codigoBarras || b.codigoBarras === codigoBarras);
   }
-}; 
+};

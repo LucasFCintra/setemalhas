@@ -75,9 +75,9 @@ export default function Terceiros() {
     try {
       const response = await axios.get(`${API_URL}/api/terceiros`);
       const data = Array.isArray(response.data) ? response.data : (response.data.items || []);
-      setTodosTerceiros(data);
+      setTodosTerceiros(data.length > 0 ? data : terceiros);
     } catch (err) {
-      console.error("Erro ao recarregar todos os terceiros", err);
+      setTodosTerceiros(terceiros);
     }
   };
 

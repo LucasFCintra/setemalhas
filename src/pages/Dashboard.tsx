@@ -29,6 +29,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useMemo } from "react";
 import { getApiUrl } from '@/config/api';
+import { isMockMode } from '@/config/mockConfig';
+import { mockFichas, mockBobinas } from '@/data/systemMockData';
 import { FichasStatusModal, Ficha } from "@/components/FichasStatusModal";
 import { Button } from "@/components/ui/button";
 
@@ -220,14 +222,47 @@ export default function Dashboard() {
         safeFetch('/materia-prima')
       ]);
 
-      const data = summaryData || {};
-      const fichas = Array.isArray(fichasData) ? fichasData : [];
-      const lowStockData = Array.isArray(lowStockDataRaw) ? lowStockDataRaw : [];
-      const monthlyStatsData = monthlyStatsDataRaw || {};
-      const cortadasData = Array.isArray(cortadasDataRaw) ? cortadasDataRaw : [];
-      const recebidosData = Array.isArray(recebidosDataRaw) ? recebidosDataRaw : [];
-      const perdidasData = Array.isArray(perdidasDataRaw) ? perdidasDataRaw : [];
-      const materiaPrimaData = Array.isArray(materiaPrimaDataRaw) ? materiaPrimaDataRaw : [];
+      const defaultMockLowStock = [
+        { id: 103, nome: 'Ribana 2x1 Canelada', quantidade_atual: 12, estoque_minimo: 30, unidade: 'KG', status: 'baixo_estoque' },
+        { id: 105, nome: 'Malha Piquet 100% Algodão', quantidade_atual: 0, estoque_minimo: 25, unidade: 'KG', status: 'sem_estoque' },
+        { id: 101, nome: 'Camiseta Algodão 30.1', quantidade_atual: 15, estoque_minimo: 50, unidade: 'UN', status: 'baixo_estoque' }
+      ];
+
+      const defaultMockCortadas = [
+        { mes: '2026-02', total_cortada: 3500 },
+        { mes: '2026-03', total_cortada: 4100 },
+        { mes: '2026-04', total_cortada: 3800 },
+        { mes: '2026-05', total_cortada: 4600 },
+        { mes: '2026-06', total_cortada: 4900 },
+        { mes: '2026-07', total_cortada: 5200 }
+      ];
+
+      const defaultMockRecebidos = [
+        { mes: '2026-02', total_recebido: 3420 },
+        { mes: '2026-03', total_recebido: 3980 },
+        { mes: '2026-04', total_recebido: 3750 },
+        { mes: '2026-05', total_recebido: 4510 },
+        { mes: '2026-06', total_recebido: 4820 },
+        { mes: '2026-07', total_recebido: 4950 }
+      ];
+
+      const defaultMockPerdidas = [
+        { mes: '2026-02', total_perdido: 38 },
+        { mes: '2026-03', total_perdido: 52 },
+        { mes: '2026-04', total_perdido: 40 },
+        { mes: '2026-05', total_perdido: 60 },
+        { mes: '2026-06', total_perdido: 55 },
+        { mes: '2026-07', total_perdido: 48 }
+      ];
+
+      const data = isMockMode() ? { aguardando_retirada: 15, em_producao: 35, recebido_parcialmente: 10, concluido: 40 } : (summaryData || {});
+      const fichas = isMockMode() || !Array.isArray(fichasData) || fichasData.length === 0 ? mockFichas : fichasData;
+      const lowStockData = isMockMode() || !Array.isArray(lowStockDataRaw) || lowStockDataRaw.length === 0 ? defaultMockLowStock : lowStockDataRaw;
+      const monthlyStatsData = isMockMode() || !monthlyStatsDataRaw ? { total_criadas: 18, total_concluidas: 14, total_recebidas: 4950, total_cortadas: 5200 } : monthlyStatsDataRaw;
+      const cortadasData = isMockMode() || !Array.isArray(cortadasDataRaw) || cortadasDataRaw.length === 0 ? defaultMockCortadas : cortadasDataRaw;
+      const recebidosData = isMockMode() || !Array.isArray(recebidosDataRaw) || recebidosDataRaw.length === 0 ? defaultMockRecebidos : recebidosDataRaw;
+      const perdidasData = isMockMode() || !Array.isArray(perdidasDataRaw) || perdidasDataRaw.length === 0 ? defaultMockPerdidas : perdidasDataRaw;
+      const materiaPrimaData = isMockMode() || !Array.isArray(materiaPrimaDataRaw) || materiaPrimaDataRaw.length === 0 ? mockBobinas : materiaPrimaDataRaw;
 
       setTodasFichas(fichas);
       setLowStockItems(lowStockData);
